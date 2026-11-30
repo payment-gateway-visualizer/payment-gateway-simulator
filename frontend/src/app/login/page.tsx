@@ -59,7 +59,7 @@ export default function LoginPage() {
 
         <div className="relative z-10 mt-16 max-w-xl">
           <p className="text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl [font-family:var(--head)]">
-            Payments that <em className="text-[#FFD1D6]">just work.</em>
+            Fast payments. <em className="text-[#FFD1D6]">Secure wallets.</em>
           </p>
 
           <p className="mt-4 max-w-[34ch] text-base leading-relaxed text-white/90">

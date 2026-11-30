@@ -8,7 +8,7 @@ import { api, session, WALLET_BASE } from "@/lib/api";
 
 const LOGIN_PATH = "/login";
 const WALLET_PATH = "/api/v1/wallets/me";
-const MAX_TOP_UP_KES = 150000; // the wallet's own limit: 15,000,000 cents
+const MAX_TOP_UP_KES = 150000; 
 
 interface Wallet {
   id: string;
@@ -17,7 +17,7 @@ interface Wallet {
   currency: string;
 }
 
-// Money is stored as whole cents; show it as KES with 2 decimals.
+
 const formatKes = (cents: number): string =>
   "KES " +
   (cents / 100).toLocaleString("en-KE", {
@@ -90,7 +90,7 @@ function CustomerView({ name, details }: { name: string; details: [string, strin
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
 
-  // Load the balance once when the page opens
+  
   useEffect(() => {
     api<Wallet>(WALLET_PATH, { base: WALLET_BASE })
       .then(setWallet)

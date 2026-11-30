@@ -43,7 +43,7 @@ export const session = {
     localStorage.setItem("pp_session", JSON.stringify(value));
   },
 
-  // Waits for the server to revoke the refresh token and clear the cookies.
+  
   async clear(): Promise<void> {
     localStorage.removeItem("pp_session");
     await fetch("/auth/logout", { method: "POST" }).catch(() => {});
@@ -56,7 +56,7 @@ export const homeFor = (role?: string | null): string =>
 interface ApiOptions {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
-  base?: string; // which server to call; defaults to the auth server
+  base?: string; 
 }
 
 export async function api<T = unknown>(
@@ -68,7 +68,7 @@ export async function api<T = unknown>(
   try {
     response = await fetch(base + path, {
       method,
-      credentials: "include", // browser attaches the pp_token cookie
+      credentials: "include", 
       headers: { "Content-Type": "application/json" },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
