@@ -25,7 +25,7 @@ const fail = (error: string, status: number) =>
 
 const CONFIG_ERROR = "Authentication configuration is missing.";
 
-
+// Set (or clear, with maxAge 0) an HttpOnly cookie
 function cookie(
   res: NextResponse,
   name: string,
@@ -54,7 +54,7 @@ const clearSession = (res: NextResponse) => {
   cookie(res, "pp_name", "", "/", 0);
 };
 
-
+// POST a form to the authorization server using the client credentials
 function post(path: string, body: Record<string, string>) {
   const basic = Buffer.from(`${CLIENT_ID}:${CLIENT_SECRET}`).toString("base64");
 
@@ -82,7 +82,7 @@ async function readTokens(res: Response): Promise<Tokens | null> {
     : null;
 }
 
-
+// Read the claims inside a JWT payload
 const claims = (token: string) =>
   JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()) as {
     role?: string;
@@ -161,7 +161,7 @@ export async function GET(request: NextRequest, { params }: Context) {
     return res;
   }
 
-  
+  // Tells the browser who is signed in (it cannot read the HttpOnly cookie)
   if (action === "me") {
     const token = request.cookies.get("pp_token")?.value;
     if (!token) return fail("Not signed in.", 401);
@@ -179,6 +179,39 @@ export async function GET(request: NextRequest, { params }: Context) {
 export async function POST(request: NextRequest, { params }: Context) {
   const { action } = await params;
   const refreshToken = request.cookies.get("pp_refresh")?.value;
+
+  if (action === "login") {
+    const { email, password } = (await request.json().catch(() => ({}))) as {
+      email?: string;
+      password?: string;
+    };
+
+    if (typeof email !== "string" || typeof password !== "string" || !email || !password) {
+      return fail("Enter your email and password.", 400);
+    }
+
+    if (!CLIENT_SECRET) return fail(CONFIG_ERROR, 500);
+
+    const tokenResponse = await post("/oauth2/token", {
+      grant_type: "password",
+      username: email,
+      password,
+      scope: "openid",
+    });
+
+    if (!tokenResponse.ok) return fail("Invalid email or password.", 401);
+
+    const tokens = await readTokens(tokenResponse);
+    if (!tokens) return fail("Invalid token response.", 502);
+
+    const { role } = claims(tokens.access_token);
+    const name = tokens.id_token ? claims(tokens.id_token).given_name : undefined;
+
+    const res = NextResponse.json({ home: HOME[role ?? ""] ?? "/login" });
+    setSession(res, tokens);
+    if (name) cookie(res, "pp_name", name, "/", 7 * 24 * 60 * 60);
+    return res;
+  }
 
   if (action === "refresh") {
     if (!refreshToken) return fail("Please sign in again.", 401);
