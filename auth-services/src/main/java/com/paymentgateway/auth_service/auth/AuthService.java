@@ -16,14 +16,13 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-    private final JwtService jwtService;
 
-    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder,
-            JwtService jwtService) {
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
-        this.jwtService = jwtService;
     }
+
+    
 
     public User register(RegisterRequest request) {
         // Nobody can make themselves an admin through the public form
@@ -50,20 +49,7 @@ public class AuthService {
         return userRepository.save(user);
     }
 
-    public LoginResult login(LoginRequest request) {
-        String email = request.email().trim().toLowerCase(Locale.ROOT);
 
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS"));
-
-        if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
-            throw new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS");
-        }
-
-        String token = jwtService.createToken(user);
-        return new LoginResult(token, user.getRole().name(),
-                user.getFirstName(), JwtService.EXPIRES_IN_SECONDS);
-    }
 }
 // this is a Spring service class that handles user registration. It validates
 // the registration request, checks for existing users, hashes the password, and
