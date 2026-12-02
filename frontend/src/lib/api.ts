@@ -10,6 +10,8 @@ const MESSAGES: Record<string, string> = {
   INVALID_CREDENTIALS: "Wrong email or password.",
   CUSTOMER_NOT_FOUND: "We couldn't find a customer with that email or phone number.",
   USER_DIRECTORY_UNAVAILABLE: "We can't look up customers right now. Please try again shortly.",
+  INSUFFICIENT_FUNDS: "You don't have enough money in your wallet. Top up and try again.",
+  REQUEST_NOT_PENDING: "This request has already been handled.",
 };
 
 export interface UserSession {

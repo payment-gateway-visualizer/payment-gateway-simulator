@@ -49,3 +49,39 @@ export function createPaymentRequest(
     body: { customer, amountCents: Math.round(amountKes * 100), reason },
   });
 }
+export interface Transaction {
+  id: string;
+  type: "TOP_UP" | "PAYMENT" | "SETTLEMENT" | "REVERSAL";
+  direction: "CREDIT" | "DEBIT";
+  amountCents: number;
+  balanceAfterCents: number;
+  description: string;
+  createdAt: string;
+}
+
+interface TransactionList {
+  items: Transaction[];
+}
+
+// Customer only. Pays the request from the wallet.
+export function acceptPaymentRequest(id: string): Promise<PaymentRequest> {
+  return api<PaymentRequest>(`${PAYMENT_REQUESTS_PATH}/${id}/accept`, {
+    method: "POST",
+    base: WALLET_BASE,
+  });
+}
+
+// Customer only. Rejects the request and moves no money.
+export function declinePaymentRequest(id: string): Promise<PaymentRequest> {
+  return api<PaymentRequest>(`${PAYMENT_REQUESTS_PATH}/${id}/decline`, {
+    method: "POST",
+    base: WALLET_BASE,
+  });
+}
+
+export async function listTransactions(): Promise<Transaction[]> {
+  const data = await api<TransactionList>("/api/v1/wallets/me/transactions", {
+    base: WALLET_BASE,
+  });
+  return data.items;
+}

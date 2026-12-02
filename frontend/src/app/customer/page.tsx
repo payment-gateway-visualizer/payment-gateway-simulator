@@ -6,7 +6,15 @@ import Protected from "@/components/Protected";
 import { RequestList } from "@/components/RequestRow";
 import Toast, { type ToastMessage } from "@/components/Toast";
 import { api, session, WALLET_BASE } from "@/lib/api";
-import { formatKes, listPaymentRequests, type PaymentRequest } from "@/lib/payments";
+import {
+  acceptPaymentRequest,
+  declinePaymentRequest,
+  formatKes,
+  listPaymentRequests,
+  listTransactions,
+  type PaymentRequest,
+  type Transaction,
+} from "@/lib/payments";
 
 const LOGIN_PATH = "/login";
 const WALLET_PATH = "/api/v1/wallets/me";
@@ -66,17 +74,29 @@ function CustomerView({ name, details }: { name: string; details: [string, strin
   const router = useRouter();
 
   const [wallet, setWallet] = useState<Wallet | null>(null);
-  const [pending, setPending] = useState<PaymentRequest[]>([]);
+  const [requests, setRequests] = useState<PaymentRequest[]>([]);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [topUpOpen, setTopUpOpen] = useState(false);
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const showError = (e: Error) => setToast({ type: "error", text: e.message });
 
-  useEffect(() => {
+  const loadWallet = () =>
     api<Wallet>(WALLET_PATH, { base: WALLET_BASE }).then(setWallet).catch(showError);
-    listPaymentRequests("PENDING").then(setPending).catch(showError);
+
+  // Quiet for now: the transactions endpoint doesn't exist until the backend adds it.
+  const loadTransactions = () =>
+    listTransactions()
+      .then(setTransactions)
+      .catch(() => setTransactions([]));
+
+  useEffect(() => {
+    void loadWallet();
+    listPaymentRequests().then(setRequests).catch(showError);
+    void loadTransactions();
   }, []);
 
   async function onTopUp() {
@@ -98,6 +118,7 @@ function CustomerView({ name, details }: { name: string; details: [string, strin
         body: { amountCents: Math.round(kes * 100) },
       });
       setWallet(updated);
+      void loadTransactions();
       setTopUpOpen(false);
       setAmount("");
       setToast({ type: "success", text: "Top-up successful." });
@@ -111,12 +132,60 @@ function CustomerView({ name, details }: { name: string; details: [string, strin
     }
   }
 
+  async function onAccept(id: string) {
+    setBusyId(id);
+    try {
+      const updated = await acceptPaymentRequest(id);
+      setRequests((list) => list.map((r) => (r.id === id ? updated : r)));
+      setToast({ type: "success", text: "Payment sent." });
+      void loadWallet();
+      void loadTransactions();
+    } catch (e) {
+      showError(e instanceof Error ? e : new Error("Something went wrong. Try again."));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function onDecline(id: string) {
+    setBusyId(id);
+    try {
+      const updated = await declinePaymentRequest(id);
+      setRequests((list) => list.map((r) => (r.id === id ? updated : r)));
+      setToast({ type: "success", text: "Request declined." });
+    } catch (e) {
+      showError(e instanceof Error ? e : new Error("Something went wrong. Try again."));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   const onLogout = async () => {
     await session.clear();
     router.replace(LOGIN_PATH);
   };
 
-  const monthLabel = new Date().toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+  const now = new Date();
+  const monthLabel = now.toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+
+  
+  const pending = requests.filter((r) => r.status === "PENDING");
+  const paid = requests.filter((r) => r.status === "PAID");
+  const failedCount = requests.filter((r) => r.status === "FAILED").length;
+
+  const spentCents = paid
+    .filter((r) => {
+      if (!r.paidAt) return false;
+      const d = new Date(r.paidAt);
+      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+    })
+    .reduce((sum, r) => sum + r.amountCents, 0);
+
+  const totalsByMerchant = new Map<string, number>();
+  paid.forEach((r) =>
+    totalsByMerchant.set(r.merchantName, (totalsByMerchant.get(r.merchantName) ?? 0) + r.amountCents)
+  );
+  const topMerchant = [...totalsByMerchant.entries()].sort((a, b) => b[1] - a[1])[0];
 
   return (
     <div className="min-h-screen bg-white font-sans text-[#2A0B14]">
@@ -146,10 +215,14 @@ function CustomerView({ name, details }: { name: string; details: [string, strin
           <h1 className="text-3xl font-extrabold tracking-tight">Dashboard</h1>
 
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard label="Spent this month" value="KES 0.00" hint={`${monthLabel} so far`} />
-            <StatCard label="Payments made" value="0" hint="Successful payments" />
-            <StatCard label="Most-paid merchant" value="None yet" hint="Pay a merchant to see this" />
-            <StatCard label="Failed or rejected" value="0" hint="Did not go through" />
+            <StatCard label="Spent this month" value={formatKes(spentCents)} hint={`${monthLabel} so far`} />
+            <StatCard label="Payments made" value={String(paid.length)} hint="Successful payments" />
+            <StatCard
+              label="Most-paid merchant"
+              value={topMerchant ? topMerchant[0] : "None yet"}
+              hint={topMerchant ? `${formatKes(topMerchant[1])} paid in total` : "Pay a merchant to see this"}
+            />
+            <StatCard label="Failed or rejected" value={String(failedCount)} hint="Did not go through" />
           </div>
 
           <div className="mt-8 rounded-[2.5rem] bg-gradient-to-br from-[#D3213C] via-[#B31C35] to-[#7F1228] p-5 text-white sm:p-8">
@@ -226,15 +299,45 @@ function CustomerView({ name, details }: { name: string; details: [string, strin
           <RequestList
             requests={pending}
             viewer="customer"
+            busyId={busyId}
+            onAccept={(id) => void onAccept(id)}
+            onDecline={(id) => void onDecline(id)}
             emptyTitle="No pending payments"
             emptyMessage="When a merchant sends you a payment request, it will show up here."
           />
 
           <h2 className="mt-8 text-2xl font-extrabold tracking-tight">Transaction history</h2>
-          <div className="mt-4 rounded-[2rem] border border-dashed border-[#EBDDE0] px-4 py-10 text-center">
-            <p className="text-lg font-semibold">No transactions yet</p>
-            <p className="mt-1.5 text-base text-[#6B5A5F]">Your payments and top-ups will appear here.</p>
-          </div>
+          {transactions.length === 0 ? (
+            <div className="mt-4 rounded-[2rem] border border-dashed border-[#EBDDE0] px-4 py-10 text-center">
+              <p className="text-lg font-semibold">No transactions yet</p>
+              <p className="mt-1.5 text-base text-[#6B5A5F]">Your payments and top-ups will appear here.</p>
+            </div>
+          ) : (
+            <ul className="mt-4 divide-y divide-[#F1E6E8] rounded-[2rem] border border-[#EBDDE0]">
+              {transactions.map((t) => (
+                <li key={t.id} className="flex flex-wrap items-center justify-between gap-2.5 px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="text-lg font-semibold">{t.description}</p>
+                    <p className="text-[13px] text-[#6B5A5F]">
+                      {new Date(t.createdAt).toLocaleDateString("en-GB", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })}
+                    </p>
+                  </div>
+                  <span
+                    className={`text-lg font-extrabold ${
+                      t.direction === "CREDIT" ? "text-[#1B6B3A]" : "text-[#D92A42]"
+                    }`}
+                  >
+                    {t.direction === "CREDIT" ? "+" : "-"}
+                    {formatKes(t.amountCents)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </main>
       </div>
     </div>
