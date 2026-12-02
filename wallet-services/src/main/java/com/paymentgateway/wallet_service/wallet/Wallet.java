@@ -60,11 +60,36 @@ public class Wallet {
         updatedAt = Instant.now();
     }
 
+        // Top-up: money arrives in the spendable balance
     public void credit(long amountCents) {
-    if (amountCents <= 0) {
-        throw new IllegalArgumentException("amount must be positive");
+        requirePositive(amountCents);
+        availableCents = Math.addExact(availableCents, amountCents);
     }
-    availableCents = Math.addExact(availableCents, amountCents);
+
+    // Can this wallet pay this amount right now?
+    public boolean canCover(long amountCents) {
+        return availableCents >= amountCents;
+    }
+
+    // Customer pays: money leaves the spendable balance
+    public void debit(long amountCents) {
+        requirePositive(amountCents);
+        if (!canCover(amountCents)) {
+            throw new IllegalStateException("insufficient funds");
+        }
+        availableCents = Math.subtractExact(availableCents, amountCents);
+    }
+
+    // Merchant is paid: money waits in the pending balance until settlement
+    public void creditPending(long amountCents) {
+        requirePositive(amountCents);
+        pendingCents = Math.addExact(pendingCents, amountCents);
+    }
+
+    private static void requirePositive(long amountCents) {
+        if (amountCents <= 0) {
+            throw new IllegalArgumentException("amount must be positive");
+        }
     }
     
 }

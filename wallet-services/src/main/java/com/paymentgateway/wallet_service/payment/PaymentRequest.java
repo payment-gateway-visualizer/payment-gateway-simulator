@@ -66,4 +66,26 @@ public class PaymentRequest {
         this.status = Status.PENDING;
         this.createdAt = Instant.now();
     }
+        public boolean isPending() {
+        return status == Status.PENDING;
+    }
+
+    // The customer approved and the money moved
+    public void markPaid() {
+        requirePending();
+        status = Status.PAID;
+        paidAt = Instant.now();
+    }
+
+    // The customer rejected it. No money moved.
+    public void markFailed() {
+        requirePending();
+        status = Status.FAILED;
+    }
+
+    private void requirePending() {
+        if (!isPending()) {
+            throw new IllegalStateException("payment request is not pending");
+        }
+    }
 }
