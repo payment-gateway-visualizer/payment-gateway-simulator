@@ -45,9 +45,9 @@ export const session = {
   },
 
   
-  clear(): void {
+  async clear(): Promise<void> {
     localStorage.removeItem("pp_session");
-    fetch("/auth/logout", { method: "POST", keepalive: true }).catch(() => {});
+    await fetch("/auth/logout", { method: "POST" }).catch(() => {});
   },
 };
 
@@ -62,20 +62,20 @@ interface ApiOptions {
 
 export async function api<T = unknown>(
   path: string,
-  { method = "GET", body }: ApiOptions = {}
+  { method = "GET", body, base = BASE }: ApiOptions = {}
 ): Promise<T> {
   let response: Response;
 
   try {
-    response = await fetch(BASE + path, {
+    response = await fetch(base + path, {
       method,
-      credentials: "include", // browser attaches the pp_token cookie
+      credentials: "include", 
       headers: { "Content-Type": "application/json" },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
     throw new Error(
-      "Can't reach the server. Is the API running on " + BASE + "?"
+      "Can't reach the server. Is the API running on " + base + "?"
     );
   }
 

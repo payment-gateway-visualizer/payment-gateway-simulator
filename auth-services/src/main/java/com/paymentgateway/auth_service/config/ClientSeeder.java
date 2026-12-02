@@ -16,6 +16,8 @@ import org.springframework.security.oauth2.server.authorization.client.Registere
 import org.springframework.security.oauth2.server.authorization.settings.ClientSettings;
 import org.springframework.security.oauth2.server.authorization.settings.TokenSettings;
 import org.springframework.stereotype.Component;
+import com.paymentgateway.auth_service.oauth.PasswordGrantAuthenticationToken;
+
 
 @Component
 public class ClientSeeder implements CommandLineRunner {
@@ -53,6 +55,7 @@ public class ClientSeeder implements CommandLineRunner {
                 .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
                 .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
                 .authorizationGrantType(AuthorizationGrantType.REFRESH_TOKEN)
+                .authorizationGrantType(PasswordGrantAuthenticationToken.PASSWORD)
                 .redirectUri(redirectUri)                                             // the callback address
                 .scope(OidcScopes.OPENID)
                 .clientSettings(ClientSettings.builder()
