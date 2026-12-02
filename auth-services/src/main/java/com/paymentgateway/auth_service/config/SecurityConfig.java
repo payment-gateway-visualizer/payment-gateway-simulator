@@ -34,8 +34,7 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login",
-                                "/api/v1/auth/logout")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/register")
                         .permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/users/lookup").hasRole("MERCHANT")
                         .anyRequest().authenticated())
@@ -45,7 +44,8 @@ public class SecurityConfig {
         return http.build();
     }
 
-    // Looks for the token in the Authorization header first, then in the pp_token cookie.
+    // Looks for the token in the Authorization header first, then in the pp_token
+    // cookie.
     @Bean
     BearerTokenResolver bearerTokenResolver() {
         DefaultBearerTokenResolver header = new DefaultBearerTokenResolver();
@@ -55,7 +55,7 @@ public class SecurityConfig {
                 return fromHeader;
             }
             String path = request.getRequestURI();
-            if (path.endsWith("/auth/login") || path.endsWith("/auth/register") || path.endsWith("/auth/logout")) {
+                       if (path.endsWith("/auth/register")) {
                 return null; // a stale cookie must not block these
             }
             if (request.getCookies() != null) {
