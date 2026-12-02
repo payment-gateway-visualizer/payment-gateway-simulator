@@ -40,6 +40,10 @@ public class SecurityConfig {
                         .hasRole("MERCHANT")
                         .requestMatchers(HttpMethod.GET, "/api/v1/payment-requests")
                         .hasAnyRole("CUSTOMER", "MERCHANT")
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/v1/payment-requests/*/approve",
+                                "/api/v1/payment-requests/*/reject")
+                        .hasRole("CUSTOMER")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .bearerTokenResolver(tokenResolver)

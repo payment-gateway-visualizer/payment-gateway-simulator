@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.PathVariable;
 
 @RestController
 @RequestMapping("/api/v1/payment-requests")
@@ -50,5 +51,16 @@ public class PaymentRequestController {
                 .map(PaymentRequestResponse::from)
                 .toList();
         return new PaymentRequestListResponse(items);
+    }
+        @PostMapping("/{id}/approve")
+    PaymentRequestResponse approve(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        UUID customerId = UUID.fromString(jwt.getSubject());
+        return PaymentRequestResponse.from(paymentRequestService.approve(id, customerId));
+    }
+
+    @PostMapping("/{id}/reject")
+    PaymentRequestResponse reject(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        UUID customerId = UUID.fromString(jwt.getSubject());
+        return PaymentRequestResponse.from(paymentRequestService.reject(id, customerId));
     }
 }
