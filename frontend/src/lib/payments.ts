@@ -19,6 +19,20 @@ interface PaymentRequestList {
   items: PaymentRequest[];
 }
 
+export interface Transaction {
+  id: string;
+  type: "TOP_UP" | "PAYMENT" | "SETTLEMENT" | "REVERSAL";
+  direction: "CREDIT" | "DEBIT";
+  amountCents: number;
+  balanceAfterCents: number;
+  description: string;
+  createdAt: string;
+}
+
+interface TransactionList {
+  items: Transaction[];
+}
+
 export const formatKes = (cents: number): string =>
   "KES " +
   (cents / 100).toLocaleString("en-KE", {
@@ -49,23 +63,10 @@ export function createPaymentRequest(
     body: { customer, amountCents: Math.round(amountKes * 100), reason },
   });
 }
-export interface Transaction {
-  id: string;
-  type: "TOP_UP" | "PAYMENT" | "SETTLEMENT" | "REVERSAL";
-  direction: "CREDIT" | "DEBIT";
-  amountCents: number;
-  balanceAfterCents: number;
-  description: string;
-  createdAt: string;
-}
-
-interface TransactionList {
-  items: Transaction[];
-}
 
 // Customer only. Pays the request from the wallet.
 export function acceptPaymentRequest(id: string): Promise<PaymentRequest> {
-  return api<PaymentRequest>(`${PAYMENT_REQUESTS_PATH}/${id}/accept`, {
+  return api<PaymentRequest>(`${PAYMENT_REQUESTS_PATH}/${id}/approve`, {
     method: "POST",
     base: WALLET_BASE,
   });
@@ -73,7 +74,7 @@ export function acceptPaymentRequest(id: string): Promise<PaymentRequest> {
 
 // Customer only. Rejects the request and moves no money.
 export function declinePaymentRequest(id: string): Promise<PaymentRequest> {
-  return api<PaymentRequest>(`${PAYMENT_REQUESTS_PATH}/${id}/decline`, {
+  return api<PaymentRequest>(`${PAYMENT_REQUESTS_PATH}/${id}/reject`, {
     method: "POST",
     base: WALLET_BASE,
   });

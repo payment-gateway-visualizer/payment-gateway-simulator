@@ -59,7 +59,7 @@ function RequestRow({
             disabled={!!busyId}
             className="rounded-full border border-[#EBDDE0] px-4 py-2 text-base font-semibold text-[#2A0B14] hover:bg-[#FBF6F7] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D92A42] disabled:opacity-60"
           >
-            Deny
+            Decline
           </button>
           <button
             type="button"
