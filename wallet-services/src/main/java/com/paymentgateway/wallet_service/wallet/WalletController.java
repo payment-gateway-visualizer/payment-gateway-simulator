@@ -32,4 +32,10 @@ public class WalletController {
         UUID userId = UUID.fromString(jwt.getSubject());
         return WalletResponse.from(walletService.topUp(userId, request.amountCents()));
     }
+
+    @GetMapping("/me/transactions")
+    TransactionListResponse transactions(@AuthenticationPrincipal Jwt jwt) {
+        UUID userId = UUID.fromString(jwt.getSubject());
+        return new TransactionListResponse(walletService.listTransactions(userId));
+    }
 }
