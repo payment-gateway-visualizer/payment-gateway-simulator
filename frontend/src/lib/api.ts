@@ -12,6 +12,7 @@ const MESSAGES: Record<string, string> = {
   USER_DIRECTORY_UNAVAILABLE: "We can't look up customers right now. Please try again shortly.",
   INSUFFICIENT_FUNDS: "You don't have enough money in your wallet. Top up and try again.",
   REQUEST_NOT_PENDING: "This request has already been handled.",
+  PAYMENT_REQUEST_NOT_FOUND: "We couldn't find that payment request.",
 };
 
 export interface UserSession {
@@ -46,7 +47,6 @@ export const session = {
     localStorage.setItem("pp_session", JSON.stringify(value));
   },
 
-  
   async clear(): Promise<void> {
     localStorage.removeItem("pp_session");
     await fetch("/auth/logout", { method: "POST" }).catch(() => {});
@@ -71,7 +71,7 @@ export async function api<T = unknown>(
   try {
     response = await fetch(base + path, {
       method,
-      credentials: "include", 
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });

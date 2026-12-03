@@ -93,6 +93,11 @@ function CustomerView({ name, details }: { name: string; details: [string, strin
       .then(setTransactions)
       .catch(() => setTransactions([]));
 
+  const reloadRequests = () =>
+    listPaymentRequests()
+      .then(setRequests)
+      .catch(() => {});
+
   useEffect(() => {
     void loadWallet();
     listPaymentRequests().then(setRequests).catch(showError);
@@ -142,6 +147,7 @@ function CustomerView({ name, details }: { name: string; details: [string, strin
       void loadTransactions();
     } catch (e) {
       showError(e instanceof Error ? e : new Error("Something went wrong. Try again."));
+      void reloadRequests();
     } finally {
       setBusyId(null);
     }
@@ -155,6 +161,7 @@ function CustomerView({ name, details }: { name: string; details: [string, strin
       setToast({ type: "success", text: "Request declined." });
     } catch (e) {
       showError(e instanceof Error ? e : new Error("Something went wrong. Try again."));
+      void reloadRequests();
     } finally {
       setBusyId(null);
     }
@@ -168,7 +175,7 @@ function CustomerView({ name, details }: { name: string; details: [string, strin
   const now = new Date();
   const monthLabel = now.toLocaleDateString("en-GB", { month: "short", year: "numeric" });
 
-  
+  // Everything below is worked out from the requests list.
   const pending = requests.filter((r) => r.status === "PENDING");
   const paid = requests.filter((r) => r.status === "PAID");
   const failedCount = requests.filter((r) => r.status === "FAILED").length;
