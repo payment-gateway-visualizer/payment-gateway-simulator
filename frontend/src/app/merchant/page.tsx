@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Protected from "@/components/Protected";
-import MerchantShell, { getDetails, getDisplayName } from "@/components/MerchantShell";
+import MerchantShell, { getDisplayName } from "@/components/MerchantShell";
 import Toast, { type ToastMessage } from "@/components/Toast";
 import { api, WALLET_BASE } from "@/lib/api";
 import {
@@ -36,7 +36,7 @@ function StatCard({ label, value, hint }: { label: string; value: string; hint: 
   );
 }
 
-function DashboardView({ name, details }: { name: string; details: [string, string][] }) {
+function DashboardView({ name }: { name: string }) {
   const [wallet, setWallet] = useState<Wallet | null>(null);
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
   const [toast, setToast] = useState<ToastMessage | null>(null);
@@ -88,18 +88,12 @@ function DashboardView({ name, details }: { name: string; details: [string, stri
       >
         New payment request
       </Link>
-
     </MerchantShell>
   );
 }
 
 export default function MerchantPage() {
   return (
-    <Protected role="merchant">
-      {(user) => {
-        const name = getDisplayName(user);
-        return <DashboardView name={name} details={getDetails(user, name)} />;
-      }}
-    </Protected>
+    <Protected role="merchant">{(user) => <DashboardView name={getDisplayName(user)} />}</Protected>
   );
 }
