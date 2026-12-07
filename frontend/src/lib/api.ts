@@ -3,6 +3,8 @@ const BASE =
 export const WALLET_BASE =
   process.env.NEXT_PUBLIC_WALLET_URL || "http://localhost:8082";
 
+export const SESSION_EXPIRED_EVENT = "pp:session-expired";
+
 const MESSAGES: Record<string, string> = {
   EMAIL_TAKEN: "That email is already registered. Try signing in.",
   PHONE_TAKEN: "That phone number is already in use.",
@@ -19,6 +21,7 @@ export interface UserSession {
   user: {
     role: string;
     name?: string;
+    sessionEndsAt?: number;
   };
   expiresAt: number;
 }
@@ -62,23 +65,56 @@ interface ApiOptions {
   base?: string;
 }
 
+// The access token only lasts a minute. When a wallet call is turned away
+// with a 401, get a new one and try again. Only one refresh runs at a time.
+let refreshing: Promise<boolean> | null = null;
+
+function refreshSession(): Promise<boolean> {
+  if (!refreshing) {
+    refreshing = fetch("/auth/refresh", { method: "POST" })
+      .then((r) => r.ok)
+      .catch(() => false)
+      .finally(() => {
+        refreshing = null;
+      });
+  }
+  return refreshing;
+}
+
 export async function api<T = unknown>(
   path: string,
   { method = "GET", body, base = BASE }: ApiOptions = {}
 ): Promise<T> {
-  let response: Response;
+  const unreachable = () =>
+    new Error("Can't reach the server. Is the API running on " + base + "?");
 
-  try {
-    response = await fetch(base + path, {
+  const send = () =>
+    fetch(base + path, {
       method,
       credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
+
+  let response: Response;
+
+  try {
+    response = await send();
   } catch {
-    throw new Error(
-      "Can't reach the server. Is the API running on " + base + "?"
-    );
+    throw unreachable();
+  }
+
+  if (response.status === 401 && base === WALLET_BASE) {
+    if (!(await refreshSession())) {
+      window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+      throw new Error("Your session has expired. Please sign in again.");
+    }
+
+    try {
+      response = await send();
+    } catch {
+      throw unreachable();
+    }
   }
 
   const data: Record<string, unknown> = await response

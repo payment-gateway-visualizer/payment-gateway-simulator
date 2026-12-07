@@ -11,6 +11,9 @@ const HOME: Record<string, string> = {
   ADMIN: "/admin",
 };
 
+// Must match the refresh token lifetime set in the auth service.
+const REFRESH_TTL_SECONDS = 2 * 60 * 60;
+
 interface Tokens {
   access_token: string;
   refresh_token: string;
@@ -43,15 +46,22 @@ function cookie(
   });
 }
 
-const setSession = (res: NextResponse, t: Tokens) => {
+const setSession = (res: NextResponse, t: Tokens, refreshSeconds = REFRESH_TTL_SECONDS) => {
   cookie(res, "pp_token", t.access_token, "/", t.expires_in);
-  cookie(res, "pp_refresh", t.refresh_token, "/auth", 7 * 24 * 60 * 60);
+  cookie(res, "pp_refresh", t.refresh_token, "/auth", refreshSeconds);
+};
+
+// Used once, at sign-in: also remembers when the refresh token will run out.
+const startSession = (res: NextResponse, t: Tokens) => {
+  setSession(res, t);
+  cookie(res, "pp_exp", String(Date.now() + REFRESH_TTL_SECONDS * 1000), "/", REFRESH_TTL_SECONDS);
 };
 
 const clearSession = (res: NextResponse) => {
   cookie(res, "pp_token", "", "/", 0);
   cookie(res, "pp_refresh", "", "/auth", 0);
   cookie(res, "pp_name", "", "/", 0);
+  cookie(res, "pp_exp", "", "/", 0);
 };
 
 // POST a form to the authorization server using the client credentials
@@ -154,8 +164,8 @@ export async function GET(request: NextRequest, { params }: Context) {
     const name = tokens.id_token ? claims(tokens.id_token).given_name : undefined;
 
     const res = NextResponse.redirect(new URL(HOME[role ?? ""] ?? "/login", request.url));
-    setSession(res, tokens);
-    if (name) cookie(res, "pp_name", name, "/", 7 * 24 * 60 * 60);
+    startSession(res, tokens);
+    if (name) cookie(res, "pp_name", name, "/", REFRESH_TTL_SECONDS);
     cookie(res, "pp_verifier", "", "/auth", 0, "lax");
     cookie(res, "pp_state", "", "/auth", 0, "lax");
     return res;
@@ -167,9 +177,12 @@ export async function GET(request: NextRequest, { params }: Context) {
     if (!token) return fail("Not signed in.", 401);
 
     const { role } = claims(token);
+    const endsAt = Number(request.cookies.get("pp_exp")?.value);
+
     return NextResponse.json({
       role: (role ?? "").toLowerCase(),
       name: request.cookies.get("pp_name")?.value,
+      sessionEndsAt: Number.isFinite(endsAt) ? endsAt : undefined,
     });
   }
 
@@ -208,8 +221,8 @@ export async function POST(request: NextRequest, { params }: Context) {
     const name = tokens.id_token ? claims(tokens.id_token).given_name : undefined;
 
     const res = NextResponse.json({ home: HOME[role ?? ""] ?? "/login" });
-    setSession(res, tokens);
-    if (name) cookie(res, "pp_name", name, "/", 7 * 24 * 60 * 60);
+    startSession(res, tokens);
+    if (name) cookie(res, "pp_name", name, "/", REFRESH_TTL_SECONDS);
     return res;
   }
 
@@ -231,8 +244,14 @@ export async function POST(request: NextRequest, { params }: Context) {
     const tokens = await readTokens(tokenResponse);
     if (!tokens) return fail("Invalid token response.", 502);
 
+    // Keep the refresh cookie's life tied to the sign-in time, not extended on every refresh.
+    const endsAt = Number(request.cookies.get("pp_exp")?.value);
+    const left = Number.isFinite(endsAt)
+      ? Math.max(1, Math.floor((endsAt - Date.now()) / 1000))
+      : REFRESH_TTL_SECONDS;
+
     const res = NextResponse.json({ success: true });
-    setSession(res, tokens);
+    setSession(res, tokens, left);
     return res;
   }
 

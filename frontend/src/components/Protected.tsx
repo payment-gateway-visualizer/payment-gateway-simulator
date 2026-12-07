@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { homeFor } from "@/lib/api";
 import type { UserSession } from "@/lib/api";
+import SessionGuard from "@/components/SessionGuard";
 
 interface ProtectedProps {
   role: string;
@@ -19,7 +20,6 @@ export default function Protected({ role, children }: ProtectedProps) {
     async function load() {
       let response = await fetch("/auth/me");
 
-     
       if (response.status === 401) {
         const refreshed = await fetch("/auth/refresh", { method: "POST" });
 
@@ -54,5 +54,10 @@ export default function Protected({ role, children }: ProtectedProps) {
     );
   }
 
-  return <>{children(user)}</>;
+  return (
+    <>
+      <SessionGuard endsAt={user.sessionEndsAt} />
+      {children(user)}
+    </>
+  );
 }
