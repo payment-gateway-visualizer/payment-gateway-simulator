@@ -30,18 +30,18 @@ public class AuthorizationServerSecurityConfig {
             OAuth2TokenGenerator<?> tokenGenerator) throws Exception {
         OAuth2AuthorizationServerConfigurer authorizationServer = new OAuth2AuthorizationServerConfigurer();
         http
-            .securityMatcher(authorizationServer.getEndpointsMatcher())
-            .with(authorizationServer, server -> {
-                server.oidc(Customizer.withDefaults());
-                server.tokenEndpoint(token -> token
-                    .accessTokenRequestConverter(new PasswordGrantAuthenticationConverter())
-                    .authenticationProvider(new PasswordGrantAuthenticationProvider(
-                        authorizationService, tokenGenerator, userDetailsService, passwordEncoder)));
-            })
-            .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
-            .exceptionHandling(ex -> ex.defaultAuthenticationEntryPointFor(
-                new LoginUrlAuthenticationEntryPoint("/login"),
-                new MediaTypeRequestMatcher(MediaType.TEXT_HTML)));
+                .securityMatcher(authorizationServer.getEndpointsMatcher())
+                .with(authorizationServer, server -> {
+                    server.oidc(Customizer.withDefaults());
+                    server.tokenEndpoint(token -> token
+                            .accessTokenRequestConverter(new PasswordGrantAuthenticationConverter())
+                            .authenticationProvider(new PasswordGrantAuthenticationProvider(
+                                    authorizationService, tokenGenerator, userDetailsService, passwordEncoder)));
+                })
+                .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+                .exceptionHandling(ex -> ex.defaultAuthenticationEntryPointFor(
+                        new LoginUrlAuthenticationEntryPoint("/login"),
+                        new MediaTypeRequestMatcher(MediaType.TEXT_HTML)));
         return http.build();
     }
 
@@ -50,9 +50,9 @@ public class AuthorizationServerSecurityConfig {
     @Order(2)
     SecurityFilterChain loginFilterChain(HttpSecurity http) throws Exception {
         http
-            .securityMatcher("/login", "/error","/default-ui.css")
-            .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
-            .formLogin(Customizer.withDefaults());
+                .securityMatcher("/login", "/error", "/default-ui.css")
+                .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
+                .formLogin(form -> form.loginPage("/login"));
         return http.build();
     }
 }
