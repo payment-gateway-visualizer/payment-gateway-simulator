@@ -5,9 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import Protected from "@/components/Protected";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import Toast, { type ToastMessage } from "@/components/Toast";
 import { session } from "@/lib/api";
+import { formatKes } from "@/lib/payments";
 import {
-  kes,
+  USING_SAMPLE_DATA,
   listSettlements,
   runSettlement,
   type Settlement,
@@ -19,6 +22,17 @@ const BADGE: Record<SettlementStatus, string> = {
   PENDING: "bg-[#FFF4E5] text-[#8A5300]",
   FAILED: "bg-[#FDECEE] text-[#B3001B]",
 };
+
+const COLUMNS = [
+  { label: "Batch", right: false },
+  { label: "Period", right: false },
+  { label: "Merchants", right: false },
+  { label: "Amount", right: true },
+  { label: "Status", right: false },
+] as const;
+
+const periodOf = (iso: string): string =>
+  new Date(iso).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
 
 function StatCard({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
@@ -32,33 +46,56 @@ function StatCard({ label, value, hint }: { label: string; value: string; hint: 
 
 function AdminView({ name }: { name: string }) {
   const router = useRouter();
-  const [batches, setBatches] = useState<Settlement[]>([]);
+
+  // null means "still loading", an empty list means "loaded, nothing there".
+  const [batches, setBatches] = useState<Settlement[] | null>(null);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  const showError = (e: unknown) =>
+    setToast({
+      type: "error",
+      text: e instanceof Error ? e.message : "Something went wrong. Try again.",
+    });
+
   useEffect(() => {
-    listSettlements().then(setBatches);
+    listSettlements().then(setBatches).catch(showError);
   }, []);
 
-  const pending = batches.filter((b) => b.status === "PENDING");
-  const last = batches.find((b) => b.status === "COMPLETED");
+  const list = batches ?? [];
+  const pending = list.filter((b) => b.status === "PENDING");
+  const last = list
+    .filter((b) => b.status === "COMPLETED")
+    .sort((a, b) => new Date(b.runAt).getTime() - new Date(a.runAt).getTime())[0];
 
   async function onRun() {
     setBusy(true);
     try {
-      const batch = await runSettlement(batches.length);
-      setBatches((previous) => [batch, ...previous]);
+      const batch = await runSettlement();
+      setBatches((previous) => [batch, ...(previous ?? [])]);
+      setToast(
+        batch.status === "FAILED"
+          ? { type: "error", text: `Settlement ${batch.id} failed.` }
+          : { type: "success", text: `Settlement ${batch.id} created.` }
+      );
+    } catch (e) {
+      showError(e);
     } finally {
       setBusy(false);
+      setConfirmOpen(false);
     }
   }
 
-  function onLogout() {
-    session.clear();
+  async function onLogout() {
+    await session.clear();
     router.replace("/login");
   }
 
   return (
     <div className="min-h-screen bg-white font-sans text-[#2A0B14]">
+      <Toast toast={toast} onClose={() => setToast(null)} />
+
       <div className="w-full px-2.5 sm:px-4 lg:px-5">
         <header className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#EBDDE0] py-4">
           <Link href="/admin" className="text-2xl font-extrabold tracking-tight">
@@ -70,8 +107,8 @@ function AdminView({ name }: { name: string }) {
             <span className="rounded-full bg-[#FBE9EC] px-2 py-1 text-[15px] font-medium text-[#D92A42]">Admin</span>
             <button
               type="button"
-              onClick={onLogout}
-              className="rounded-full border border-[#EBDDE0] px-4 py-2 text-base font-semibold hover:bg-[#FBF6F7]"
+              onClick={() => void onLogout()}
+              className="rounded-full border border-[#EBDDE0] px-4 py-2 text-base font-semibold hover:bg-[#FBF6F7] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D92A42]"
             >
               Log out
             </button>
@@ -80,14 +117,19 @@ function AdminView({ name }: { name: string }) {
 
         <main className="pb-10 pt-6">
           <h1 className="text-3xl font-extrabold tracking-tight">Admin overview</h1>
+          {USING_SAMPLE_DATA && (
+            <p className="mt-1.5 text-[15px] text-[#6B5A5F]">
+              Showing sample data until the settlement service is connected.
+            </p>
+          )}
 
           <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-2xl font-extrabold tracking-tight">Settlements</h2>
             <button
               type="button"
-              onClick={onRun}
-              disabled={busy}
-              className="rounded-full bg-[#D7263D] px-5 py-2.5 text-lg font-semibold text-white transition hover:bg-[#B01E31] disabled:cursor-not-allowed disabled:opacity-60"
+              onClick={() => setConfirmOpen(true)}
+              disabled={busy || batches === null}
+              className="rounded-full bg-[#D7263D] px-5 py-2.5 text-lg font-semibold text-white transition hover:bg-[#B01E31] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D92A42] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {busy ? "Running..." : "Run settlement"}
             </button>
@@ -96,41 +138,81 @@ function AdminView({ name }: { name: string }) {
           <div className="mt-4 grid gap-4 sm:grid-cols-3">
             <StatCard
               label="Awaiting settlement"
-              value={kes(pending.reduce((sum, b) => sum + b.amount, 0))}
-              hint={`${pending.length} pending batch(es)`}
+              value={batches ? formatKes(pending.reduce((sum, b) => sum + b.amountCents, 0)) : "..."}
+              hint={batches ? `${pending.length} pending batch(es)` : "Loading"}
             />
-            <StatCard label="Last settled" value={last?.period ?? "None yet"} hint={last ? kes(last.amount) : "Run a settlement"} />
-            <StatCard label="Total batches" value={String(batches.length)} hint="All time" />
+            <StatCard
+              label="Last settled"
+              value={batches ? (last ? periodOf(last.runAt) : "None yet") : "..."}
+              hint={last ? formatKes(last.amountCents) : "Run a settlement"}
+            />
+            <StatCard
+              label="Total batches"
+              value={batches ? String(list.length) : "..."}
+              hint="All time"
+            />
           </div>
 
-          <div className="mt-6 overflow-x-auto rounded-[2rem] border border-[#EBDDE0]">
-            <table className="w-full text-left text-[15px]">
-              <thead className="bg-[#FBF6F7] text-[#6B5A5F]">
-                <tr>
-                  {["Batch", "Period", "Merchants", "Amount", "Status"].map((h) => (
-                    <th key={h} className="px-4 py-3 font-medium">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#F1E6E8]">
-                {batches.map((b) => (
-                  <tr key={b.id}>
-                    <td className="px-4 py-3 font-semibold">{b.id}</td>
-                    <td className="px-4 py-3">{b.period}</td>
-                    <td className="px-4 py-3">{b.merchants}</td>
-                    <td className="px-4 py-3">{kes(b.amount)}</td>
-                    <td className="px-4 py-3">
-                      <span className={`rounded-full px-2.5 py-1 text-sm font-medium ${BADGE[b.status]}`}>
-                        {b.status}
-                      </span>
-                    </td>
+          {batches === null ? (
+            <p className="mt-6 text-base text-[#6B5A5F]">Loading settlements...</p>
+          ) : batches.length === 0 ? (
+            <div className="mt-6 rounded-[2rem] border border-dashed border-[#EBDDE0] px-4 py-10 text-center">
+              <p className="text-lg font-semibold">No settlements yet</p>
+              <p className="mt-1.5 text-base text-[#6B5A5F]">Run a settlement and it will appear here.</p>
+            </div>
+          ) : (
+            <div className="mt-6 overflow-x-auto rounded-[2rem] border border-[#EBDDE0]">
+              <table className="w-full min-w-[34rem] text-left text-[15px]">
+                <thead className="bg-[#FBF6F7] text-[#6B5A5F]">
+                  <tr>
+                    {COLUMNS.map((c) => (
+                      <th
+                        key={c.label}
+                        scope="col"
+                        className={`px-4 py-3 font-medium ${c.right ? "text-right" : ""}`}
+                      >
+                        {c.label}
+                      </th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-[#F1E6E8]">
+                  {batches.map((b) => (
+                    <tr key={b.id}>
+                      <td className="px-4 py-3 font-semibold">{b.id}</td>
+                      <td className="px-4 py-3">{periodOf(b.runAt)}</td>
+                      <td className="px-4 py-3 tabular-nums">{b.merchants}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums">
+                        {formatKes(b.amountCents)}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className={`rounded-full px-2.5 py-1 text-sm font-medium ${BADGE[b.status]}`}>
+                          {b.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </main>
       </div>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Run a settlement now?"
+        confirmLabel="Yes, run it"
+        cancelLabel="Go back"
+        busy={busy}
+        onConfirm={() => void onRun()}
+        onCancel={() => setConfirmOpen(false)}
+      >
+        <p>
+          This starts a settlement batch straight away and moves money to the merchants who are due.
+          Make sure that's what you want before you continue.
+        </p>
+      </ConfirmDialog>
     </div>
   );
 }
@@ -138,7 +220,7 @@ function AdminView({ name }: { name: string }) {
 export default function Page() {
   return (
     <Protected role="admin">
-      {(user) => <AdminView name={user.name ?? "Admin"} />}
+      {(user) => <AdminView name={user.name?.trim() || "Admin"} />}
     </Protected>
   );
 }
