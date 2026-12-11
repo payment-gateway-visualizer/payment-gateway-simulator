@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import jakarta.persistence.LockModeType;
+import java.util.List;
 
 public interface WalletRepository extends JpaRepository<Wallet, UUID> {
 
@@ -13,4 +14,6 @@ public interface WalletRepository extends JpaRepository<Wallet, UUID> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Wallet> findWithLockByUserId(UUID userId);
+        // Wallets that still have money waiting to be settled
+    List<Wallet> findByPendingCentsGreaterThan(long cents);
 }
