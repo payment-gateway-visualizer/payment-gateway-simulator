@@ -28,6 +28,12 @@ if (Test-Path $envPath) {
         [System.IO.File]::AppendAllText($envPath, "`nWEB_CLIENT_SECRET=$(New-HexSecret 32)`n", $utf8NoBom)
         Write-Host "Added WEB_CLIENT_SECRET to your .env."
     }
+    
+    if (-not (Select-String -Path $envPath -Pattern '^SETTLEMENT_CLIENT_SECRET=.{32,}' -Quiet)) {
+        [System.IO.File]::AppendAllText($envPath, "`nSETTLEMENT_CLIENT_SECRET=$(New-HexSecret 32)`n", $utf8NoBom)
+        Write-Host "Added SETTLEMENT_CLIENT_SECRET to your .env."
+    }
+
 } else {
     $adminPassword = New-RandomSecret 16
     $lines = @(
@@ -38,10 +44,12 @@ if (Test-Path $envPath) {
         "SETTLEMENT_DB_PASSWORD=$(New-RandomSecret 24)",
         "ADMIN_EMAIL=admin@paygateway.local",
         "ADMIN_PASSWORD=$adminPassword",
-        "WEB_CLIENT_SECRET=$(New-HexSecret 32)"
+        "WEB_CLIENT_SECRET=$(New-HexSecret 32)",
+        "SETTLEMENT_CLIENT_SECRET=$(New-HexSecret 32)"
     )
     [System.IO.File]::WriteAllText($envPath, ($lines -join "`n") + "`n", $utf8NoBom)
     Write-Host "Created .env with random passwords."
+    
 }
 
 # ---------- 1b. the website's settings file ----------
@@ -56,6 +64,7 @@ if (Test-Path (Join-Path $root "frontend")) {
         [System.IO.File]::WriteAllText($webEnv, "AUTH_URL=http://localhost:8081`nAUTH_CLIENT_SECRET=$secret`n", $utf8NoBom)
         Write-Host "Created frontend\.env.local with the matching secret."
     }
+    
 }
 # ---------- 2. the signing keys ----------
 $private = Join-Path $root "keys\private.pem"

@@ -31,6 +31,7 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       WEB_CLIENT_SECRET: ${WEB_CLIENT_SECRET}
+      SETTLEMENT_CLIENT_SECRET: ${SETTLEMENT_CLIENT_SECRET}
     volumes:
       - ./keys:/keys:ro
     ports:

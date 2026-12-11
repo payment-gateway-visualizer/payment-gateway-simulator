@@ -18,7 +18,6 @@ import org.springframework.security.oauth2.server.authorization.settings.TokenSe
 import org.springframework.stereotype.Component;
 import com.paymentgateway.auth_service.oauth.PasswordGrantAuthenticationToken;
 
-
 @Component
 public class ClientSeeder implements CommandLineRunner {
 
@@ -28,35 +27,39 @@ public class ClientSeeder implements CommandLineRunner {
     private final PasswordEncoder passwordEncoder;
     private final String redirectUri;
     private final String webSecret;
+    private final String settlementSecret;
 
     public ClientSeeder(RegisteredClientRepository repository,
             PasswordEncoder passwordEncoder,
             @Value("${app.client.web-redirect-uri:http://localhost:3000/auth/callback}") String redirectUri,
-            @Value("${app.client.web-secret}") String webSecret) {
+            @Value("${app.client.web-secret}") String webSecret,
+            @Value("${app.client.settlement-secret}") String settlementSecret) { {
         this.repository = repository;
         this.passwordEncoder = passwordEncoder;
         this.redirectUri = redirectUri;
         this.webSecret = webSecret;
+        this.settlementSecret = settlementSecret;}
     }
 
     @Override
     public void run(String... args) {
-        RegisteredClient existing = repository.findByClientId("pesapay-web");
+        RegisteredClient existing = repository.findByClientId("pesapay-web");        
+        seedSettlementClient();
         if (webSecret == null || webSecret.length() < 32) {
             throw new IllegalStateException(
-                "WEB_CLIENT_SECRET is missing or too short (need at least 32 characters). Add it to .env.");
+                    "WEB_CLIENT_SECRET is missing or too short (need at least 32 characters). Add it to .env.");
         }
         String id = (existing != null) ? existing.getId() : UUID.randomUUID().toString();
 
         RegisteredClient web = RegisteredClient.withId(id)
                 .clientId("pesapay-web")
                 .clientName("PesaPay Website")
-                .clientSecret(passwordEncoder.encode(webSecret))                      // stored as a hash
+                .clientSecret(passwordEncoder.encode(webSecret)) // stored as a hash
                 .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
                 .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
                 .authorizationGrantType(AuthorizationGrantType.REFRESH_TOKEN)
                 .authorizationGrantType(PasswordGrantAuthenticationToken.PASSWORD)
-                .redirectUri(redirectUri)                                             // the callback address
+                .redirectUri(redirectUri) // the callback address
                 .scope(OidcScopes.OPENID)
                 .clientSettings(ClientSettings.builder()
                         .requireProofKey(true)
@@ -71,5 +74,30 @@ public class ClientSeeder implements CommandLineRunner {
 
         repository.save(web);
         log.info(existing == null ? "Registered client pesapay-web" : "Updated client pesapay-web");
+    }
+        // The settlement service logs in as itself (no user) to call the wallet's internal endpoints.
+    private void seedSettlementClient() {
+        if (settlementSecret == null || settlementSecret.length() < 32) {
+            throw new IllegalStateException(
+                "SETTLEMENT_CLIENT_SECRET is missing or too short (need at least 32 characters). "
+                + "Run scripts\\setup.ps1 to add it to .env.");
+        }
+        RegisteredClient existing = repository.findByClientId("pesapay-settlement");
+        String id = (existing != null) ? existing.getId() : UUID.randomUUID().toString();
+
+        RegisteredClient settlement = RegisteredClient.withId(id)
+                .clientId("pesapay-settlement")
+                .clientName("PesaPay Settlement Service")
+                .clientSecret(passwordEncoder.encode(settlementSecret))
+                .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
+                .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
+                .scope("settlement")
+                .tokenSettings(TokenSettings.builder()
+                        .accessTokenTimeToLive(Duration.ofMinutes(10))
+                        .build())
+                .build();
+
+        repository.save(settlement);
+        log.info(existing == null ? "Registered client pesapay-settlement" : "Updated client pesapay-settlement");
     }
 }
