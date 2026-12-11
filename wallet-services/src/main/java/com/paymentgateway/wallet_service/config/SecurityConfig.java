@@ -44,6 +44,8 @@ public class SecurityConfig {
                                 "/api/v1/payment-requests/*/approve",
                                 "/api/v1/payment-requests/*/reject")
                         .hasRole("CUSTOMER")
+                        .requestMatchers("/api/v1/internal/**")
+                        .hasRole("SERVICE")
                         .requestMatchers(HttpMethod.GET, "/api/v1/wallets/me/transactions")
                         .hasAnyRole("CUSTOMER", "MERCHANT")
                         .anyRequest().authenticated())
