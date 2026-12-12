@@ -54,6 +54,11 @@ export const session = {
     localStorage.removeItem("pp_session");
     await fetch("/auth/logout", { method: "POST" }).catch(() => {});
   },
+    // Full sign-out: visit our logout route, which also ends the auth server's session
+  signOut(): void {
+    localStorage.removeItem("pp_session");
+    window.location.assign("/auth/logout");
+  },
 };
 
 export const homeFor = (role?: string | null): string =>

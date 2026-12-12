@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { SESSION_EXPIRED_EVENT, session } from "@/lib/api";
 
-const LOGIN_PATH = "/login";
 const WARN_BEFORE_MS = 5 * 60 * 1000;
 
 const clock = (ms: number): string => {
@@ -23,8 +22,7 @@ export default function SessionGuard({ endsAt }: { endsAt?: number }) {
     async (message?: string) => {
       setLeaving(true);
       if (message) sessionStorage.setItem("pp_flash", message);
-      await session.clear();
-      router.replace(LOGIN_PATH);
+      session.signOut();
     },
     [router]
   );

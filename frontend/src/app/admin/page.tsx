@@ -88,8 +88,7 @@ function AdminView({ name }: { name: string }) {
   }
 
   async function onLogout() {
-    await session.clear();
-    router.replace("/login");
+    session.signOut();
   }
 
   return (
