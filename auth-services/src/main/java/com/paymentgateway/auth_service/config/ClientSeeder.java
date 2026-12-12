@@ -18,7 +18,6 @@ import org.springframework.security.oauth2.server.authorization.settings.TokenSe
 import org.springframework.stereotype.Component;
 import com.paymentgateway.auth_service.oauth.PasswordGrantAuthenticationToken;
 
-
 @Component
 public class ClientSeeder implements CommandLineRunner {
 
@@ -28,15 +27,18 @@ public class ClientSeeder implements CommandLineRunner {
     private final PasswordEncoder passwordEncoder;
     private final String redirectUri;
     private final String webSecret;
+    private final String webBaseUrl;
 
     public ClientSeeder(RegisteredClientRepository repository,
             PasswordEncoder passwordEncoder,
             @Value("${app.client.web-redirect-uri:http://localhost:3000/auth/callback}") String redirectUri,
-            @Value("${app.client.web-secret}") String webSecret) {
+            @Value("${app.client.web-secret}") String webSecret,
+            @Value("${app.web-base-url}") String webBaseUrl) {
         this.repository = repository;
         this.passwordEncoder = passwordEncoder;
         this.redirectUri = redirectUri;
         this.webSecret = webSecret;
+        this.webBaseUrl = webBaseUrl;
     }
 
     @Override
@@ -44,19 +46,20 @@ public class ClientSeeder implements CommandLineRunner {
         RegisteredClient existing = repository.findByClientId("pesapay-web");
         if (webSecret == null || webSecret.length() < 32) {
             throw new IllegalStateException(
-                "WEB_CLIENT_SECRET is missing or too short (need at least 32 characters). Add it to .env.");
+                    "WEB_CLIENT_SECRET is missing or too short (need at least 32 characters). Add it to .env.");
         }
         String id = (existing != null) ? existing.getId() : UUID.randomUUID().toString();
 
         RegisteredClient web = RegisteredClient.withId(id)
                 .clientId("pesapay-web")
                 .clientName("PesaPay Website")
-                .clientSecret(passwordEncoder.encode(webSecret))                      // stored as a hash
+                .clientSecret(passwordEncoder.encode(webSecret)) // stored as a hash
                 .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
                 .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
                 .authorizationGrantType(AuthorizationGrantType.REFRESH_TOKEN)
                 .authorizationGrantType(PasswordGrantAuthenticationToken.PASSWORD)
-                .redirectUri(redirectUri)                                             // the callback address
+                .redirectUri(redirectUri) // the callback address
+                .postLogoutRedirectUri(webBaseUrl + "/auth/start") // after logout, begin a fresh sign-in
                 .scope(OidcScopes.OPENID)
                 .clientSettings(ClientSettings.builder()
                         .requireProofKey(true)
