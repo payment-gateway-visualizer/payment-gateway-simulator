@@ -27,7 +27,7 @@ export default function Protected({ role, children }: ProtectedProps) {
       }
 
       if (!response.ok) {
-        router.replace("/login");
+        window.location.assign("/auth/start");
         return;
       }
 
@@ -41,7 +41,7 @@ export default function Protected({ role, children }: ProtectedProps) {
       setUser(me);
     }
 
-    load().catch(() => router.replace("/login"));
+    load().catch(() => window.location.assign("/auth/start"));
   }, [role, router]);
 
   if (!user) {
