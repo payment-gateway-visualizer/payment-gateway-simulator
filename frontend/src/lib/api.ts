@@ -2,6 +2,8 @@ const BASE =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8081";
 export const WALLET_BASE =
   process.env.NEXT_PUBLIC_WALLET_URL || "http://localhost:8082";
+export const SETTLEMENT_BASE =
+  process.env.NEXT_PUBLIC_SETTLEMENT_URL || "http://localhost:8083";
 
 export const SESSION_EXPIRED_EVENT = "pp:session-expired";
 
@@ -15,6 +17,7 @@ const MESSAGES: Record<string, string> = {
   INSUFFICIENT_FUNDS: "You don't have enough money in your wallet. Top up and try again.",
   REQUEST_NOT_PENDING: "This request has already been handled.",
   PAYMENT_REQUEST_NOT_FOUND: "We couldn't find that payment request.",
+  RUN_IN_PROGRESS: "A settlement is already running. Try again in a moment.",
 };
 
 export interface UserSession {
@@ -52,9 +55,9 @@ export const session = {
 
   async clear(): Promise<void> {
     localStorage.removeItem("pp_session");
-    await fetch("/auth/logout", { method: "POST" }).catch(() => {});
+    await fetch("/auth/logout", { method: "POST" }).catch(() => { });
   },
-    // Full sign-out: visit our logout route, which also ends the auth server's session
+  // Full sign-out: visit our logout route, which also ends the auth server's session
   signOut(): void {
     localStorage.removeItem("pp_session");
     window.location.assign("/auth/logout");
@@ -109,7 +112,10 @@ export async function api<T = unknown>(
     throw unreachable();
   }
 
-  if (response.status === 401 && base === WALLET_BASE) {
+  if (
+    response.status === 401 &&
+    (base === WALLET_BASE || base === SETTLEMENT_BASE)
+  ) {
     if (!(await refreshSession())) {
       window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
       throw new Error("Your session has expired. Please sign in again.");
