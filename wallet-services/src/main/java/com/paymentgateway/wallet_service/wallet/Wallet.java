@@ -91,5 +91,11 @@ public class Wallet {
             throw new IllegalArgumentException("amount must be positive");
         }
     }
-    
+        // Settlement: pending money becomes spendable. Returns how much moved.
+    public long settlePending() {
+        long moved = pendingCents;
+        availableCents = Math.addExact(availableCents, moved);
+        pendingCents = 0;
+        return moved;
+    }
 }
