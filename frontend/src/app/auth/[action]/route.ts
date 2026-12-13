@@ -5,6 +5,7 @@ const AUTH_URL = process.env.AUTH_URL || "http://localhost:8081";
 const CLIENT_ID = "pesapay-web";
 const CLIENT_SECRET = process.env.AUTH_CLIENT_SECRET;
 const REDIRECT_URI = "http://localhost:3000/auth/callback";
+const WEB_URL = process.env.WEB_BASE_URL || "http://localhost:3000";
 const HOME: Record<string, string> = {
   CUSTOMER: "/customer",
   MERCHANT: "/merchant",
@@ -62,6 +63,7 @@ const clearSession = (res: NextResponse) => {
   cookie(res, "pp_refresh", "", "/auth", 0);
   cookie(res, "pp_name", "", "/", 0);
   cookie(res, "pp_exp", "", "/", 0);
+  cookie(res, "pp_id", "", "/auth", 0);
 };
 
 // POST a form to the authorization server using the client credentials
@@ -84,11 +86,11 @@ async function readTokens(res: Response): Promise<Tokens | null> {
 
   return t.access_token && t.refresh_token && t.expires_in
     ? {
-        access_token: t.access_token,
-        refresh_token: t.refresh_token,
-        expires_in: t.expires_in,
-        id_token: t.id_token,
-      }
+      access_token: t.access_token,
+      refresh_token: t.refresh_token,
+      expires_in: t.expires_in,
+      id_token: t.id_token,
+    }
     : null;
 }
 
@@ -140,7 +142,7 @@ export async function GET(request: NextRequest, { params }: Context) {
         stateMatches: state === savedState,
         host: request.nextUrl.host,
       });
-      return NextResponse.redirect(new URL("/login?error=invalid_callback", request.url));
+      return NextResponse.redirect(new URL("/sign-in-error?error=invalid_callback", request.url));
     }
 
     if (!CLIENT_SECRET) return fail(CONFIG_ERROR, 500);
@@ -154,7 +156,7 @@ export async function GET(request: NextRequest, { params }: Context) {
 
     if (!tokenResponse.ok) {
       console.error("Token exchange failed:", tokenResponse.status, await tokenResponse.text());
-      return NextResponse.redirect(new URL("/login?error=token_exchange_failed", request.url));
+      return NextResponse.redirect(new URL("/sign-in-error?error=token_exchange_failed", request.url));
     }
 
     const tokens = await readTokens(tokenResponse);
@@ -163,11 +165,40 @@ export async function GET(request: NextRequest, { params }: Context) {
     const { role } = claims(tokens.access_token);
     const name = tokens.id_token ? claims(tokens.id_token).given_name : undefined;
 
-    const res = NextResponse.redirect(new URL(HOME[role ?? ""] ?? "/login", request.url));
+    const res = NextResponse.redirect(new URL(HOME[role ?? ""] ?? "/sign-in-error", request.url));
     startSession(res, tokens);
+    if (tokens.id_token) cookie(res, "pp_id", tokens.id_token, "/auth", REFRESH_TTL_SECONDS);
     if (name) cookie(res, "pp_name", name, "/", REFRESH_TTL_SECONDS);
     cookie(res, "pp_verifier", "", "/auth", 0, "lax");
     cookie(res, "pp_state", "", "/auth", 0, "lax");
+    return res;
+
+  }
+
+  // Sign out everywhere: clear our cookies, then ask the auth server to end its own session
+  if (action === "logout") {
+    const idToken = request.cookies.get("pp_id")?.value;
+    const refresh = request.cookies.get("pp_refresh")?.value;
+
+    if (CLIENT_SECRET && refresh) {
+      await post("/oauth2/revoke", {
+        token: refresh,
+        token_type_hint: "refresh_token",
+      }).catch(() => { });
+    }
+
+    const next = `${WEB_URL}/auth/start`;
+    let target = next;
+
+    if (idToken) {
+      const url = new URL("/connect/logout", AUTH_URL);
+      url.searchParams.set("id_token_hint", idToken);
+      url.searchParams.set("post_logout_redirect_uri", next);
+      target = url.toString();
+    }
+
+    const res = NextResponse.redirect(target);
+    clearSession(res);
     return res;
   }
 
@@ -186,6 +217,7 @@ export async function GET(request: NextRequest, { params }: Context) {
     });
   }
 
+
   return fail("Not found", 404);
 }
 
@@ -193,38 +225,6 @@ export async function POST(request: NextRequest, { params }: Context) {
   const { action } = await params;
   const refreshToken = request.cookies.get("pp_refresh")?.value;
 
-  if (action === "login") {
-    const { email, password } = (await request.json().catch(() => ({}))) as {
-      email?: string;
-      password?: string;
-    };
-
-    if (typeof email !== "string" || typeof password !== "string" || !email || !password) {
-      return fail("Enter your email and password.", 400);
-    }
-
-    if (!CLIENT_SECRET) return fail(CONFIG_ERROR, 500);
-
-    const tokenResponse = await post("/oauth2/token", {
-      grant_type: "password",
-      username: email,
-      password,
-      scope: "openid",
-    });
-
-    if (!tokenResponse.ok) return fail("Invalid email or password.", 401);
-
-    const tokens = await readTokens(tokenResponse);
-    if (!tokens) return fail("Invalid token response.", 502);
-
-    const { role } = claims(tokens.access_token);
-    const name = tokens.id_token ? claims(tokens.id_token).given_name : undefined;
-
-    const res = NextResponse.json({ home: HOME[role ?? ""] ?? "/login" });
-    startSession(res, tokens);
-    if (name) cookie(res, "pp_name", name, "/", REFRESH_TTL_SECONDS);
-    return res;
-  }
 
   if (action === "refresh") {
     if (!refreshToken) return fail("Please sign in again.", 401);

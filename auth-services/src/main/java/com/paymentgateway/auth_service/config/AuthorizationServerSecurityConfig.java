@@ -50,7 +50,7 @@ public class AuthorizationServerSecurityConfig {
     @Order(2)
     SecurityFilterChain loginFilterChain(HttpSecurity http) throws Exception {
         http
-                .securityMatcher("/login", "/error", "/default-ui.css")
+                .securityMatcher("/login", "/error", "/default-ui.css", "/css/**", "/images/**")
                 .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
                 .formLogin(form -> form.loginPage("/login"));
         return http.build();

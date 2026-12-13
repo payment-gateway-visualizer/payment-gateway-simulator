@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { session } from "@/lib/api";
 
-const LOGIN_PATH = "/login";
 
 const TABS = [
   { key: "dashboard", label: "Dashboard", href: "/merchant" },
@@ -61,8 +60,7 @@ export default function MerchantShell({
   const router = useRouter();
 
   const onLogout = async () => {
-    await session.clear();
-    router.replace(LOGIN_PATH);
+   session.signOut();
   };
 
   return (

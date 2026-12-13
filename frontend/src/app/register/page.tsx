@@ -101,7 +101,7 @@ export default function RegisterPage() {
           "Account created! Please sign in with your email and password."
         );
 
-        router.push("/login");
+        window.location.assign("/auth/start");
       } catch (error) {
         setToast({
           type: "error",
@@ -114,7 +114,7 @@ export default function RegisterPage() {
     },
   });
 
- 
+
   function fieldError(field: keyof RegisterValues): string | undefined {
     return formik.touched[field] ? formik.errors[field] : undefined;
   }
@@ -309,12 +309,12 @@ export default function RegisterPage() {
 
           <p className="text-center text-sm text-[#7A5A60]">
             Already have an account?{" "}
-            <Link
-              href="/login"
+            <a
+              href="/auth/start"
               className="font-semibold text-[#B01E31] hover:underline"
             >
               Sign in
-            </Link>
+            </a>
           </p>
         </form>
       </section>

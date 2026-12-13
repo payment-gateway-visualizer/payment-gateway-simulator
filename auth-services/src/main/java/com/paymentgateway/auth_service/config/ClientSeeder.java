@@ -28,23 +28,26 @@ public class ClientSeeder implements CommandLineRunner {
     private final String redirectUri;
     private final String webSecret;
     private final String settlementSecret;
+    private final String webBaseUrl;
 
-    public ClientSeeder(RegisteredClientRepository repository,
+
+       public ClientSeeder(RegisteredClientRepository repository,
             PasswordEncoder passwordEncoder,
             @Value("${app.client.web-redirect-uri:http://localhost:3000/auth/callback}") String redirectUri,
             @Value("${app.client.web-secret}") String webSecret,
-            @Value("${app.client.settlement-secret}") String settlementSecret) { {
+            @Value("${app.client.settlement-secret}") String settlementSecret,
+            @Value("${app.web-base-url}") String webBaseUrl) {
         this.repository = repository;
         this.passwordEncoder = passwordEncoder;
         this.redirectUri = redirectUri;
         this.webSecret = webSecret;
-        this.settlementSecret = settlementSecret;}
+        this.settlementSecret = settlementSecret;
+        this.webBaseUrl = webBaseUrl;
     }
 
     @Override
     public void run(String... args) {
         RegisteredClient existing = repository.findByClientId("pesapay-web");        
-        seedSettlementClient();
         if (webSecret == null || webSecret.length() < 32) {
             throw new IllegalStateException(
                     "WEB_CLIENT_SECRET is missing or too short (need at least 32 characters). Add it to .env.");
@@ -60,6 +63,7 @@ public class ClientSeeder implements CommandLineRunner {
                 .authorizationGrantType(AuthorizationGrantType.REFRESH_TOKEN)
                 .authorizationGrantType(PasswordGrantAuthenticationToken.PASSWORD)
                 .redirectUri(redirectUri) // the callback address
+                .postLogoutRedirectUri(webBaseUrl + "/auth/start") // after logout, begin a fresh sign-in
                 .scope(OidcScopes.OPENID)
                 .clientSettings(ClientSettings.builder()
                         .requireProofKey(true)
@@ -74,6 +78,7 @@ public class ClientSeeder implements CommandLineRunner {
 
         repository.save(web);
         log.info(existing == null ? "Registered client pesapay-web" : "Updated client pesapay-web");
+        seedSettlementClient();
     }
         // The settlement service logs in as itself (no user) to call the wallet's internal endpoints.
     private void seedSettlementClient() {

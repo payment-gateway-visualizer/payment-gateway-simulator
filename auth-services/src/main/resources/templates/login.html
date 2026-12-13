@@ -1,16 +1,58 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PesaPay - Log in</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Sora:wght@700;800&display=swap">
+  <link rel="stylesheet" th:href="@{/css/login.css}">
 </head>
 <body>
-  <h1>Log in</h1>
-  <p th:if="${param.error}">Invalid email or password.</p>
-  <form method="post" th:action="@{/login}">
-    <label>Email <input type="email" name="username" required></label><br>
-    <label>Password <input type="password" name="password" required></label><br>
-    <button type="submit">Sign in</button>
-  </form>
+<main class="page">
+  <section class="hero">
+    <div class="brand">Pesa<span>Pay</span></div>
+    <div class="hero-text">
+      <p class="headline">Fast payments. <em>Secure wallets.</em></p>
+      <p class="sub">Top up, pay merchants and get settled, all in one wallet.</p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <form class="card" method="post" th:action="@{/login}">
+      <div>
+        <div class="brand dark">Pesa<span>Pay</span></div>
+        <h1>Log in</h1>
+        <p class="muted">Welcome back. Enter your details.</p>
+      </div>
+
+      <p class="error" th:if="${param.error}">Invalid email or password.</p>
+
+      <label>Email
+        <input type="email" name="username" placeholder="Enter your email" autocomplete="email" required autofocus>
+      </label>
+
+      <label>Password
+        <div class="pw">
+          <input id="password" type="password" name="password" placeholder="Enter your password" autocomplete="current-password" required>
+          <button type="button" id="toggle">Show</button>
+        </div>
+      </label>
+
+      <button type="submit" class="submit">Log in</button>
+
+      <p class="muted center">Don't have an account? <a th:href="${registerUrl}">Sign up</a></p>
+    </form>
+  </section>
+</main>
+
+<script>
+  var pw = document.getElementById("password");
+  var toggle = document.getElementById("toggle");
+  toggle.addEventListener("click", function () {
+    var show = pw.type === "password";
+    pw.type = show ? "text" : "password";
+    toggle.textContent = show ? "Hide" : "Show";
+  });
+</script>
 </body>
 </html>
