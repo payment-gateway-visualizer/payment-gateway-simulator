@@ -22,6 +22,7 @@ import org.springframework.security.oauth2.server.authorization.token.OAuth2Refr
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenGenerator;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
+import org.springframework.security.oauth2.core.AuthorizationGrantType;
 
 @Configuration
 public class AuthorizationServerConfig {
@@ -62,6 +63,12 @@ public class AuthorizationServerConfig {
             boolean isAccessToken = OAuth2TokenType.ACCESS_TOKEN.getValue().equals(type);
             boolean isIdToken = "id_token".equals(type);
             if (!isAccessToken && !isIdToken) {
+                return;
+            }
+                        // A service logging in as itself (no user): mark it so the wallet's internal endpoints accept it.
+            if (isAccessToken
+                    && AuthorizationGrantType.CLIENT_CREDENTIALS.equals(context.getAuthorizationGrantType())) {
+                context.getClaims().claim("role", "SERVICE");
                 return;
             }
             userRepository.findByEmail(context.getPrincipal().getName()).ifPresent(user -> {
