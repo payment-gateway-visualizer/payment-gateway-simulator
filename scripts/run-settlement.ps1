@@ -7,5 +7,6 @@ function Read-Env($name) {
 }
 
 $env:SETTLEMENT_DB_PASSWORD = Read-Env 'SETTLEMENT_DB_PASSWORD'
+$env:SETTLEMENT_CLIENT_SECRET = Read-Env 'SETTLEMENT_CLIENT_SECRET'
 Set-Location "$root\settlement-services"
 .\mvnw.cmd spring-boot:run
