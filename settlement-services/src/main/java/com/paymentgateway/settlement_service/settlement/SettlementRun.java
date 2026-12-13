@@ -66,4 +66,9 @@ public class SettlementRun {
         this.status = (settled == total) ? Status.COMPLETED : Status.FAILED;
         this.finishedAt = Instant.now();
     }
+        // The run could not start at all, for example the wallet was unreachable.
+    public void fail() {
+        this.status = Status.FAILED;
+        this.finishedAt = Instant.now();
+    }
 }
