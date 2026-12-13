@@ -25,7 +25,7 @@ public class SettlementService {
 
     public SettlementRun run(SettlementRun.Trigger trigger) {
         if (!running.compareAndSet(false, true)) {
-            throw new IllegalStateException("A settlement run is already in progress.");
+            throw new RunInProgressException();
         }
         try {
             return doRun(trigger);
@@ -69,7 +69,8 @@ public class SettlementService {
         return runRepository.save(run);
     }
 
-    // Try one merchant up to MAX_ATTEMPTS times. Same run id every time, so the wallet applies it only once.
+    // Try one merchant up to MAX_ATTEMPTS times. Same run id every time, so the
+    // wallet applies it only once.
     private SettlementItem settleOne(UUID runId, WalletClient.PendingWallet merchant) {
         String lastError = null;
 
