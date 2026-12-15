@@ -17,6 +17,7 @@ public class SettlementController {
 
     private final SettlementService settlementService;
     private final SettlementRunRepository runRepository;
+    private final WalletClient walletClient;
 
     // History, newest first
     @GetMapping
@@ -24,6 +25,14 @@ public class SettlementController {
         return runRepository.findAllByOrderByStartedAtDesc().stream()
                 .map(SettlementRunResponse::from)
                 .toList();
+    }
+    
+    // What is waiting right now: money in merchants' pending balances that the next run will release
+    @GetMapping("/pending")
+    public PendingSummaryResponse pending() {
+        List<WalletClient.PendingWallet> waiting = walletClient.listPending();
+        long total = waiting.stream().mapToLong(WalletClient.PendingWallet::pendingCents).sum();
+        return new PendingSummaryResponse(waiting.size(), total);
     }
 
     // "Run settlement now"
