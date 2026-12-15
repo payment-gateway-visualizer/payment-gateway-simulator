@@ -37,5 +37,45 @@ services:
     ports:
       - "8081:8081"
 
+  wallet-service:
+    build: ./wallet-services
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth-service:
+        condition: service_started
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/wallet_db
+      WALLET_DB_PASSWORD: ${WALLET_DB_PASSWORD}
+      JWT_PUBLIC_KEY_PATH: file:/keys/public.pem
+      AUTH_BASE_URL: http://auth-service:8081
+    volumes:
+      - ./keys:/keys:ro
+    ports:
+      - "127.0.0.1:8082:8082"
+
+  settlement-service:
+    build: ./settlement-services
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth-service:
+        condition: service_started
+      wallet-service:
+        condition: service_started
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/settlement_db
+      SETTLEMENT_DB_PASSWORD: ${SETTLEMENT_DB_PASSWORD}
+      SETTLEMENT_CLIENT_SECRET: ${SETTLEMENT_CLIENT_SECRET}
+      JWT_PUBLIC_KEY_PATH: file:/keys/public.pem
+      AUTH_BASE_URL: http://auth-service:8081
+      WALLET_BASE_URL: http://wallet-service:8082
+    volumes:
+      - ./keys:/keys:ro
+    ports:
+      - "127.0.0.1:8083:8083"
+
 volumes:
   pgdata:
+
+  
