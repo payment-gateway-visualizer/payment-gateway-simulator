@@ -38,6 +38,7 @@ public class SecurityConfig {
                                 "/api/v1/auth/logout")
                         .permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/users/lookup").hasRole("MERCHANT")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/users/customers").hasRole("MERCHANT")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .bearerTokenResolver(tokenResolver)
@@ -45,7 +46,8 @@ public class SecurityConfig {
         return http.build();
     }
 
-    // Looks for the token in the Authorization header first, then in the pp_token cookie.
+    // Looks for the token in the Authorization header first, then in the pp_token
+    // cookie.
     @Bean
     BearerTokenResolver bearerTokenResolver() {
         DefaultBearerTokenResolver header = new DefaultBearerTokenResolver();
