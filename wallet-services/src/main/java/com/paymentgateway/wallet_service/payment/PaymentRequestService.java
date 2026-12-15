@@ -43,18 +43,21 @@ public class PaymentRequestService {
                     ? paymentRequestRepository.findByMerchantIdOrderByCreatedAtDesc(userId)
                     : paymentRequestRepository.findByMerchantIdAndStatusOrderByCreatedAtDesc(userId, status);
         }
-        return status == null
-                ? paymentRequestRepository.findByCustomerIdOrderByCreatedAtDesc(userId)
-                : paymentRequestRepository.findByCustomerIdAndStatusOrderByCreatedAtDesc(userId, status);
+        List<PaymentRequest> mine = paymentRequestRepository.findByCustomerIdOrderByCreatedAtDesc(userId);
+        if (status == null) {
+            return mine;
+        }
+        // Filter by what the customer sees, so "PAID" includes requests awaiting settlement
+        return mine.stream().filter(r -> r.statusForCustomer() == status).toList();
     }
 
-        // The customer pays. Money moves, two ledger lines are written and the request becomes PAID,
-    // all in one transaction: everything happens or nothing does.
+            // The customer pays. Money moves and two ledger lines are written, all in one transaction:
+    // everything happens or nothing does. The request stays PENDING until settlement.
     @Transactional
     public PaymentRequest approve(UUID requestId, UUID customerId) {
         PaymentRequest request = loadForDecision(requestId, customerId);
 
-        if (request.getStatus() == PaymentRequest.Status.PAID) {
+        if (request.hasCustomerPaid()) {
             return request; // a repeated click gets the same answer and pays nothing twice
         }
         if (!request.isPending()) {
@@ -90,7 +93,7 @@ public class PaymentRequestService {
                         EntryType.PAYMENT, Direction.CREDIT, BalanceType.PENDING,
                         amount, merchantWallet.getPendingCents())));
 
-        request.markPaid();
+        request.markApproved();
         return request;
     }
 
