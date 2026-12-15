@@ -16,7 +16,6 @@ import org.springframework.security.oauth2.server.authorization.client.Registere
 import org.springframework.security.oauth2.server.authorization.settings.ClientSettings;
 import org.springframework.security.oauth2.server.authorization.settings.TokenSettings;
 import org.springframework.stereotype.Component;
-import com.paymentgateway.auth_service.oauth.PasswordGrantAuthenticationToken;
 
 @Component
 public class ClientSeeder implements CommandLineRunner {
@@ -30,8 +29,7 @@ public class ClientSeeder implements CommandLineRunner {
     private final String settlementSecret;
     private final String webBaseUrl;
 
-
-       public ClientSeeder(RegisteredClientRepository repository,
+    public ClientSeeder(RegisteredClientRepository repository,
             PasswordEncoder passwordEncoder,
             @Value("${app.client.web-redirect-uri:http://localhost:3000/auth/callback}") String redirectUri,
             @Value("${app.client.web-secret}") String webSecret,
@@ -47,7 +45,7 @@ public class ClientSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        RegisteredClient existing = repository.findByClientId("pesapay-web");        
+        RegisteredClient existing = repository.findByClientId("pesapay-web");
         if (webSecret == null || webSecret.length() < 32) {
             throw new IllegalStateException(
                     "WEB_CLIENT_SECRET is missing or too short (need at least 32 characters). Add it to .env.");
@@ -61,7 +59,6 @@ public class ClientSeeder implements CommandLineRunner {
                 .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
                 .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
                 .authorizationGrantType(AuthorizationGrantType.REFRESH_TOKEN)
-                .authorizationGrantType(PasswordGrantAuthenticationToken.PASSWORD)
                 .redirectUri(redirectUri) // the callback address
                 .postLogoutRedirectUri(webBaseUrl + "/auth/start") // after logout, begin a fresh sign-in
                 .scope(OidcScopes.OPENID)
@@ -80,12 +77,14 @@ public class ClientSeeder implements CommandLineRunner {
         log.info(existing == null ? "Registered client pesapay-web" : "Updated client pesapay-web");
         seedSettlementClient();
     }
-        // The settlement service logs in as itself (no user) to call the wallet's internal endpoints.
+
+    // The settlement service logs in as itself (no user) to call the wallet's
+    // internal endpoints.
     private void seedSettlementClient() {
         if (settlementSecret == null || settlementSecret.length() < 32) {
             throw new IllegalStateException(
-                "SETTLEMENT_CLIENT_SECRET is missing or too short (need at least 32 characters). "
-                + "Run scripts\\setup.ps1 to add it to .env.");
+                    "SETTLEMENT_CLIENT_SECRET is missing or too short (need at least 32 characters). "
+                            + "Run scripts\\setup.ps1 to add it to .env.");
         }
         RegisteredClient existing = repository.findByClientId("pesapay-settlement");
         String id = (existing != null) ? existing.getId() : UUID.randomUUID().toString();
