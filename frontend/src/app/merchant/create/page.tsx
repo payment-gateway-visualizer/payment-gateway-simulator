@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Protected from "@/components/Protected";
 import MerchantShell, { getDisplayName } from "@/components/MerchantShell";
+import CustomerPicker from "@/components/CustomerPicker";
 import Toast, { type ToastMessage } from "@/components/Toast";
 import { createPaymentRequest } from "@/lib/payments";
 
@@ -21,6 +22,7 @@ function CreateView({ name }: { name: string }) {
   const [form, setForm] = useState(EMPTY_FORM);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   async function onCreate() {
     const customer = form.customer.trim();
@@ -70,14 +72,25 @@ function CreateView({ name }: { name: string }) {
             <label htmlFor={`req-${f.key}`} className="block text-[15px] font-semibold">
               {f.label}
             </label>
-            <input
-              id={`req-${f.key}`}
-              type={f.type}
-              step={f.type === "number" ? "0.01" : undefined}
-              value={form[f.key]}
-              onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
-              className="mt-1.5 w-full rounded-full border border-[#EBDDE0] bg-white px-4 py-2.5 text-lg text-[#2A0B14] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D92A42]"
-            />
+            <div className="mt-1.5 flex flex-wrap gap-2.5">
+              <input
+                id={`req-${f.key}`}
+                type={f.type}
+                step={f.type === "number" ? "0.01" : undefined}
+                value={form[f.key]}
+                onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
+                className="min-w-[12rem] flex-1 rounded-full border border-[#EBDDE0] bg-white px-4 py-2.5 text-lg text-[#2A0B14] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D92A42]"
+              />
+              {f.key === "customer" && (
+                <button
+                  type="button"
+                  onClick={() => setPickerOpen(true)}
+                  className="rounded-full border border-[#EBDDE0] px-4 py-2.5 text-base font-semibold text-[#D92A42] hover:bg-[#FBF6F7] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D92A42]"
+                >
+                  Choose from customers
+                </button>
+              )}
+            </div>
           </div>
         ))}
 
@@ -94,6 +107,20 @@ function CreateView({ name }: { name: string }) {
           </Link>
         </div>
       </form>
+
+      {pickerOpen && (
+        <CustomerPicker
+          onPick={(email) => {
+            setForm((current) => ({ ...current, customer: email }));
+            setPickerOpen(false);
+          }}
+          onClose={() => setPickerOpen(false)}
+          onError={(message) => {
+            setPickerOpen(false);
+            setToast({ type: "error", text: message });
+          }}
+        />
+      )}
     </MerchantShell>
   );
 }

@@ -81,6 +81,7 @@ function DashboardView({ name }: { name: string }) {
 
   const paid = requests.filter((r) => r.status === "PAID");
   const failedCount = requests.filter((r) => r.status === "FAILED").length;
+  const pendingCount = requests.filter((r) => r.status === "PENDING").length;
 
   const spentCents = paid
     .filter((r) => {
@@ -99,7 +100,7 @@ function DashboardView({ name }: { name: string }) {
   const recent = settledRequests(requests).slice(0, 5);
 
   return (
-    <CustomerShell name={name} active="dashboard" title="Dashboard">
+    <CustomerShell name={name} active="dashboard" title="Dashboard" pendingCount={pendingCount}>
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

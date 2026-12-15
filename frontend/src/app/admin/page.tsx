@@ -31,8 +31,8 @@ const COLUMNS = [
   { label: "Status", right: false },
 ] as const;
 
-const periodOf = (iso: string): string =>
-  new Date(iso).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+const dateOf = (iso: string): string =>
+  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 function StatCard({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
@@ -142,7 +142,7 @@ function AdminView({ name }: { name: string }) {
             />
             <StatCard
               label="Last settled"
-              value={batches ? (last ? periodOf(last.runAt) : "None yet") : "..."}
+              value={batches ? (last ? dateOf(last.runAt) : "None yet") : "..."}
               hint={last ? formatKes(last.amountCents) : "Run a settlement"}
             />
             <StatCard
@@ -179,7 +179,7 @@ function AdminView({ name }: { name: string }) {
                   {batches.map((b) => (
                     <tr key={b.id}>
                       <td className="px-4 py-3 font-semibold">{b.id}</td>
-                      <td className="px-4 py-3">{periodOf(b.runAt)}</td>
+                      <td className="whitespace-nowrap px-4 py-3">{dateOf(b.runAt)}</td>
                       <td className="px-4 py-3 tabular-nums">{b.merchants}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums">
                         {formatKes(b.amountCents)}
@@ -208,8 +208,7 @@ function AdminView({ name }: { name: string }) {
         onCancel={() => setConfirmOpen(false)}
       >
         <p>
-          This starts a settlement batch straight away and moves money to the merchants who are due.
-          Make sure that's what you want before you continue.
+         All pending merchant balances will be settled right now
         </p>
       </ConfirmDialog>
     </div>

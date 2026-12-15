@@ -1,9 +1,9 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { session } from "@/lib/api";
-
+import { listPaymentRequests } from "@/lib/payments";
 
 const TABS = [
   { key: "dashboard", label: "Dashboard", href: "/customer" },
@@ -38,16 +38,38 @@ export default function CustomerShell({
   name,
   active,
   title,
+  pendingCount,
   children,
 }: {
   name: string;
   active: CustomerTab;
   title: string;
+  // Pages that already know the count pass it in. Otherwise the shell asks for it.
+  pendingCount?: number;
   children: React.ReactNode;
 }) {
-  const router = useRouter();
+  const [fetched, setFetched] = useState(0);
 
-  const onLogout = async () => {
+  useEffect(() => {
+    if (pendingCount !== undefined) return;
+    let current = true;
+
+    listPaymentRequests("PENDING")
+      .then((list) => {
+        if (current) setFetched(list.length);
+      })
+      .catch(() => {
+        // The badge is optional. The page itself shows any real error.
+      });
+
+    return () => {
+      current = false;
+    };
+  }, [pendingCount]);
+
+  const count = pendingCount ?? fetched;
+
+  const onLogout = () => {
     session.signOut();
   };
 
@@ -82,13 +104,24 @@ export default function CustomerShell({
               key={tab.key}
               href={tab.href}
               aria-current={tab.key === active ? "page" : undefined}
-              className={`rounded-full px-4 py-2 text-base font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D92A42] ${
+              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-base font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D92A42] ${
                 tab.key === active
                   ? "bg-[#FBE9EC] text-[#D92A42]"
                   : "text-[#5E4B51] hover:bg-[#FBF6F7]"
               }`}
             >
               {tab.label}
+              {tab.key === "pending" && count > 0 && (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-[#D92A42] px-1.5 py-0.5 text-[13px] font-bold leading-none text-white"
+                  >
+                    {count > 99 ? "99+" : count}
+                  </span>
+                  <span className="sr-only">, {count} waiting</span>
+                </>
+              )}
             </Link>
           ))}
         </nav>

@@ -69,7 +69,7 @@ function PendingView({ name }: { name: string }) {
   const accepting = choice?.action === "accept";
 
   return (
-    <CustomerShell name={name} active="pending" title="Pending payments">
+    <CustomerShell name={name} active="pending" title="Pending payments" pendingCount={pending.length}>
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       <RequestList
