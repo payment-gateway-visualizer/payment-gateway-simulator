@@ -66,15 +66,36 @@ public class PaymentRequest {
         this.status = Status.PENDING;
         this.createdAt = Instant.now();
     }
-        public boolean isPending() {
-        return status == Status.PENDING;
+            // Still waiting for the customer to decide: not rejected, and no money has moved yet
+    public boolean isPending() {
+        return status == Status.PENDING && paidAt == null;
     }
 
-    // The customer approved and the money moved
-    public void markPaid() {
+    // The customer has paid. The money is in the merchant's pending balance,
+    // but the status stays PENDING until settlement releases it.
+    public boolean hasCustomerPaid() {
+        return paidAt != null;
+    }
+
+        // What the customer should see: PAID the moment they have paid,
+    // even while the merchant's money is still in pending balance
+    public Status statusForCustomer() {
+        return hasCustomerPaid() ? Status.PAID : status;
+    }
+
+    // The customer approved and the money moved. We only record when;
+    // the status changes to PAID later, when settlement moves the money.
+    public void markApproved() {
         requirePending();
-        status = Status.PAID;
         paidAt = Instant.now();
+    }
+
+    // Settlement released the merchant's money, so the payment is now fully paid
+    public void markSettled() {
+        if (status != Status.PENDING || paidAt == null) {
+            throw new IllegalStateException("payment request is not awaiting settlement");
+        }
+        status = Status.PAID;
     }
 
     // The customer rejected it. No money moved.
