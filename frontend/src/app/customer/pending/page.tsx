@@ -84,7 +84,7 @@ function PendingView({ name }: { name: string }) {
       <ConfirmDialog
         open={choice !== null}
         title={accepting ? "Pay this request?" : "Decline this request?"}
-        confirmLabel={accepting ? "Yes, pay now" : "Yes, decline"}
+        confirmLabel={accepting ? "Yes, pay" : "Yes, decline"}
         cancelLabel="Go back"
         danger={!accepting}
         busy={busy}
@@ -93,27 +93,24 @@ function PendingView({ name }: { name: string }) {
       >
         {choice && (
           <>
-            <dl className="divide-y divide-[#F1E6E8] rounded-2xl border border-[#EBDDE0]">
-              <div className="flex justify-between gap-3 px-3 py-2">
-                <dt className="text-[15px] text-[#6B5A5F]">Merchant</dt>
-                <dd className="text-[15px] font-semibold text-[#2A0B14]">{choice.request.merchantName}</dd>
+            <dl className="divide-y divide-[#F1E6E8] rounded-xl border border-[#EBDDE0] text-[14px]">
+              <div className="flex justify-between gap-3 px-3 py-1.5">
+                <dt className="text-[#6B5A5F]">Merchant</dt>
+                <dd className="font-semibold text-[#2A0B14]">{choice.request.merchantName}</dd>
               </div>
-              <div className="flex justify-between gap-3 px-3 py-2">
-                <dt className="text-[15px] text-[#6B5A5F]">Amount</dt>
-                <dd className="text-[15px] font-semibold text-[#2A0B14]">{formatKes(choice.request.amountCents)}</dd>
+              <div className="flex justify-between gap-3 px-3 py-1.5">
+                <dt className="text-[#6B5A5F]">Amount</dt>
+                <dd className="font-semibold text-[#2A0B14]">{formatKes(choice.request.amountCents)}</dd>
               </div>
-              <div className="flex justify-between gap-3 px-3 py-2">
-                <dt className="text-[15px] text-[#6B5A5F]">Reason</dt>
-                <dd className="break-words text-right text-[15px] font-semibold text-[#2A0B14]">
+              <div className="flex justify-between gap-3 px-3 py-1.5">
+                <dt className="text-[#6B5A5F]">Reason</dt>
+                <dd className="break-words text-right font-semibold text-[#2A0B14]">
                   {choice.request.reason}
                 </dd>
               </div>
             </dl>
-            <p className="mt-3 text-[15px]">
-              {accepting
-                ? "This amount will be taken from your wallet straight away."
-                : "No money will move, and the merchant will see the request as rejected."}{" "}
-              You can't undo this.
+            <p className="mt-2 text-[14px]">
+              {accepting ? "This is deducted from your balance." : "No payment will be made."}
             </p>
           </>
         )}

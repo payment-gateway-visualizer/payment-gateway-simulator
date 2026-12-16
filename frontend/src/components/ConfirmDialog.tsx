@@ -42,19 +42,19 @@ export default function ConfirmDialog({
         e.preventDefault();
         if (!busy) onCancel();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-[2rem] border border-[#EBDDE0] bg-white p-6 text-[#2A0B14] shadow-xl backdrop:bg-black/40"
+      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-3xl border border-[#EBDDE0] bg-white p-5 text-[#2A0B14] shadow-xl backdrop:bg-black/40"
     >
-      <h2 id="confirm-title" className="text-2xl font-extrabold tracking-tight">
+      <h2 id="confirm-title" className="text-xl font-extrabold tracking-tight">
         {title}
       </h2>
-      <div className="mt-3 text-base text-[#5E4B51]">{children}</div>
+      <div className="mt-2 text-[15px] text-[#5E4B51]">{children}</div>
 
-      <div className="mt-6 flex flex-wrap justify-end gap-2.5">
+      <div className="mt-4 flex flex-wrap justify-end gap-2">
         <button
           type="button"
           onClick={onCancel}
           disabled={busy}
-          className="rounded-full border border-[#EBDDE0] px-5 py-2.5 text-base font-semibold text-[#2A0B14] hover:bg-[#FBF6F7] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D92A42] disabled:opacity-60"
+          className="rounded-full border border-[#EBDDE0] px-4 py-2 text-[15px] font-semibold text-[#2A0B14] hover:bg-[#FBF6F7] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D92A42] disabled:opacity-60"
         >
           {cancelLabel}
         </button>
@@ -62,7 +62,7 @@ export default function ConfirmDialog({
           type="button"
           onClick={onConfirm}
           disabled={busy}
-          className={`rounded-full px-5 py-2.5 text-base font-semibold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D92A42] disabled:opacity-60 ${
+          className={`rounded-full px-4 py-2 text-[15px] font-semibold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D92A42] disabled:opacity-60 ${
             danger ? "bg-[#B31C35] hover:bg-[#7F1228]" : "bg-[#D92A42] hover:bg-[#B31C35]"
           }`}
         >
