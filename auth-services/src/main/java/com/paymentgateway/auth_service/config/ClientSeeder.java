@@ -67,8 +67,8 @@ public class ClientSeeder implements CommandLineRunner {
                         .requireAuthorizationConsent(false)
                         .build())
                 .tokenSettings(TokenSettings.builder()
-                        .accessTokenTimeToLive(Duration.ofMinutes(10))
-                        .refreshTokenTimeToLive(Duration.ofDays(7))
+                        .accessTokenTimeToLive(Duration.ofMinutes(1))
+                        .refreshTokenTimeToLive(Duration.ofHours(2))
                         .reuseRefreshTokens(false)
                         .build())
                 .build();
@@ -97,7 +97,7 @@ public class ClientSeeder implements CommandLineRunner {
                 .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
                 .scope("settlement")
                 .tokenSettings(TokenSettings.builder()
-                        .accessTokenTimeToLive(Duration.ofMinutes(10))
+                        .accessTokenTimeToLive(Duration.ofMinutes(1))
                         .build())
                 .build();
 

@@ -113,9 +113,9 @@ export async function api<T = unknown>(
   }
 
   if (
-    response.status === 401 &&
-    (base === WALLET_BASE || base === SETTLEMENT_BASE)
-  ) {
+  response.status === 401 &&
+  (base === WALLET_BASE || base === SETTLEMENT_BASE || path.startsWith("/api/v1/users"))
+) {
     if (!(await refreshSession())) {
       window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
       throw new Error("Your session has expired. Please sign in again.");
