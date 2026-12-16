@@ -48,7 +48,7 @@ public class PaymentRequestController {
 
         List<PaymentRequestResponse> items = paymentRequestService.list(userId, asMerchant, status)
                 .stream()
-                .map(PaymentRequestResponse::from)
+                .map(r -> asMerchant ? PaymentRequestResponse.from(r) : PaymentRequestResponse.forCustomer(r))
                 .toList();
         return new PaymentRequestListResponse(items);
     }

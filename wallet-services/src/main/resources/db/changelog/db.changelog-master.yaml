@@ -6,3 +6,5 @@ databaseChangeLog:
       file: db/changelog/changes/002-create-payment-requests.sql
   - include:
       file: db/changelog/changes/003-create-settlements.sql
+  - include:
+      file: db/changelog/changes/004-requests-follow-settlement.sql

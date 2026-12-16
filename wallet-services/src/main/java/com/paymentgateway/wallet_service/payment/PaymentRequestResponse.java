@@ -15,6 +15,12 @@ public record PaymentRequestResponse(
 
     public static PaymentRequestResponse from(PaymentRequest p) {
         return new PaymentRequestResponse(p.getId(), p.getMerchantName(), p.getCustomerName(),
-                p.getAmountCents(), p.getReason(), p.getStatus(), p.getCreatedAt(), p.getPaidAt());
+                p.getAmountCents(), p.getReason(), p.getStatus(), p.getCreatedAt(), p.getPaidAt()); }
+
+                    // The customer's view: paid reads PAID straight away
+    public static PaymentRequestResponse forCustomer(PaymentRequest p) {
+        return new PaymentRequestResponse(p.getId(), p.getMerchantName(), p.getCustomerName(),
+                p.getAmountCents(), p.getReason(), p.statusForCustomer(), p.getCreatedAt(), p.getPaidAt());
     }
+
 }
