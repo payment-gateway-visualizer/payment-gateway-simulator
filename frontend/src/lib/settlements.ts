@@ -10,6 +10,11 @@ export interface Settlement {
   status: SettlementStatus;
 }
 
+export interface PendingSummary {
+  merchants: number;
+  amountCents: number;
+}
+
 // The admin page still reads this flag. It stays false now that the real service is connected.
 export const USING_SAMPLE_DATA = false;
 
@@ -24,4 +29,10 @@ export async function listSettlements(): Promise<Settlement[]> {
 // The settlement service creates the batch and its id.
 export async function runSettlement(): Promise<Settlement> {
   return api<Settlement>("/api/v1/settlements/run", { method: "POST", base: SETTLEMENT_BASE });
+}
+
+// Money sitting in merchants' pending balances. The next settlement run releases it,
+// so this is 0 right after a run.
+export function getPendingSummary(): Promise<PendingSummary> {
+  return api<PendingSummary>("/api/v1/settlements/pending", { base: SETTLEMENT_BASE });
 }

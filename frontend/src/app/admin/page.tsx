@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 
 import Protected from "@/components/Protected";
 import ConfirmDialog from "@/components/ConfirmDialog";
@@ -11,8 +10,10 @@ import { session } from "@/lib/api";
 import { formatKes } from "@/lib/payments";
 import {
   USING_SAMPLE_DATA,
+  getPendingSummary,
   listSettlements,
   runSettlement,
+  type PendingSummary,
   type Settlement,
   type SettlementStatus,
 } from "@/lib/settlements";
@@ -52,10 +53,9 @@ function StatCard({ label, value, hint }: { label: string; value: string; hint: 
 }
 
 function AdminView({ name }: { name: string }) {
-  const router = useRouter();
-
   // null means "still loading", an empty list means "loaded, nothing there".
   const [batches, setBatches] = useState<Settlement[] | null>(null);
+  const [summary, setSummary] = useState<PendingSummary | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -68,10 +68,10 @@ function AdminView({ name }: { name: string }) {
 
   useEffect(() => {
     listSettlements().then(setBatches).catch(showError);
+    getPendingSummary().then(setSummary).catch(showError);
   }, []);
 
   const list = batches ?? [];
-  const pending = list.filter((b) => b.status === "PENDING");
   const last = list
     .filter((b) => b.status === "COMPLETED")
     .sort((a, b) => new Date(b.runAt).getTime() - new Date(a.runAt).getTime())[0];
@@ -81,6 +81,8 @@ function AdminView({ name }: { name: string }) {
     try {
       const batch = await runSettlement();
       setBatches((previous) => [batch, ...(previous ?? [])]);
+      // The run released the pending money, so ask for the new total (it should be 0).
+      void getPendingSummary().then(setSummary).catch(() => {});
       setToast(
         batch.status === "FAILED"
           ? { type: "error", text: `Settlement ${batch.id} failed.` }
@@ -94,9 +96,9 @@ function AdminView({ name }: { name: string }) {
     }
   }
 
-  async function onLogout() {
+  const onLogout = () => {
     session.signOut();
-  }
+  };
 
   return (
     <div className="min-h-screen bg-white font-sans text-[#2A0B14]">
@@ -113,7 +115,7 @@ function AdminView({ name }: { name: string }) {
             <span className="rounded-full bg-[#FBE9EC] px-2 py-1 text-[15px] font-medium text-[#D92A42]">Admin</span>
             <button
               type="button"
-              onClick={() => void onLogout()}
+              onClick={onLogout}
               className="rounded-full border border-[#EBDDE0] px-4 py-2 text-base font-semibold hover:bg-[#FBF6F7] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D92A42]"
             >
               Log out
@@ -144,8 +146,14 @@ function AdminView({ name }: { name: string }) {
           <div className="mt-4 grid gap-4 sm:grid-cols-3">
             <StatCard
               label="Awaiting settlement"
-              value={batches ? formatKes(pending.reduce((sum, b) => sum + b.amountCents, 0)) : "..."}
-              hint={batches ? `${pending.length} pending batch(es)` : "Loading"}
+              value={summary ? formatKes(summary.amountCents) : "..."}
+              hint={
+                summary
+                  ? summary.merchants === 0
+                    ? "Nothing waiting"
+                    : `${summary.merchants} ${summary.merchants === 1 ? "merchant" : "merchants"} waiting`
+                  : "Loading"
+              }
             />
             <StatCard
               label="Last settled"
@@ -214,9 +222,7 @@ function AdminView({ name }: { name: string }) {
         onConfirm={() => void onRun()}
         onCancel={() => setConfirmOpen(false)}
       >
-        <p>
-         All pending merchant balances will be settled right now
-        </p>
+        <p>All pending merchant balances will be settled right now.</p>
       </ConfirmDialog>
     </div>
   );
