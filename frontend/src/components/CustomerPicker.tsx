@@ -45,9 +45,9 @@ export default function CustomerPicker({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const errorRef = useRef(onError);
   const [page, setPage] = useState(0);
-  const [data, setData] = useState<CustomerPage | null>(null);
-  const [loading, setLoading] = useState(true);
-
+  // The page the data belongs to is stored with it, so "loading" can be worked out
+  // from it instead of being set inside the effect.
+  const [loaded, setLoaded] = useState<{ page: number; data: CustomerPage } | null>(null);
   // Always call the latest onError without restarting the fetch below.
   useEffect(() => {
     errorRef.current = onError;
@@ -58,27 +58,26 @@ export default function CustomerPicker({
     if (dialog && !dialog.open) dialog.showModal();
   }, []);
 
-  useEffect(() => {
+    useEffect(() => {
     let current = true;
-    setLoading(true);
 
     listCustomers(page)
       .then((result) => {
-        if (current) setData(result);
+        if (current) setLoaded({ page, data: result });
       })
       .catch((e: unknown) => {
         if (current) {
           errorRef.current(e instanceof Error ? e.message : "Something went wrong. Try again.");
         }
-      })
-      .finally(() => {
-        if (current) setLoading(false);
       });
 
     return () => {
       current = false;
     };
   }, [page]);
+
+  const data = loaded?.data ?? null;
+  const loading = loaded?.page !== page;
 
   const totalPages = Math.max(data?.totalPages ?? 1, 1);
   const prevOff = page <= 0 || loading;

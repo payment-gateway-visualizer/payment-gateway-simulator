@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { session } from "@/lib/api";
 
 
@@ -34,17 +33,6 @@ export function getDisplayName(user: unknown): string {
   return email ? email.split("@")[0] : "Merchant";
 }
 
-export function getDetails(user: unknown, name: string): [string, string][] {
-  const rows: [string, string][] = [
-    ["Business name", name],
-    ["Role", "Merchant"],
-  ];
-  const email = pick(user, ["email"]);
-  if (email) rows.push(["Email", email]);
-  const phone = pick(user, ["phone", "phoneNumber", "phone_number", "mobile"]);
-  if (phone) rows.push(["Phone", phone]);
-  return rows;
-}
 
 export default function MerchantShell({
   name,
@@ -57,7 +45,6 @@ export default function MerchantShell({
   title: string;
   children: React.ReactNode;
 }) {
-  const router = useRouter();
 
   const onLogout = async () => {
    session.signOut();

@@ -19,20 +19,6 @@ interface PaymentRequestList {
   items: PaymentRequest[];
 }
 
-export interface Transaction {
-  id: string;
-  type: "TOP_UP" | "PAYMENT" | "SETTLEMENT" | "REVERSAL";
-  direction: "CREDIT" | "DEBIT";
-  amountCents: number;
-  balanceAfterCents: number;
-  description: string;
-  createdAt: string;
-}
-
-interface TransactionList {
-  items: Transaction[];
-}
-
 export const formatKes = (cents: number): string =>
   "KES " +
   (cents / 100).toLocaleString("en-KE", {
@@ -78,11 +64,4 @@ export function declinePaymentRequest(id: string): Promise<PaymentRequest> {
     method: "POST",
     base: WALLET_BASE,
   });
-}
-
-export async function listTransactions(): Promise<Transaction[]> {
-  const data = await api<TransactionList>("/api/v1/wallets/me/transactions", {
-    base: WALLET_BASE,
-  });
-  return data.items;
 }

@@ -2,8 +2,6 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useFormik } from "formik";
 import * as yup from "yup";
 
@@ -72,7 +70,6 @@ const registerSchema: yup.ObjectSchema<RegisterValues> = yup.object({
 });
 
 export default function RegisterPage() {
-  const router = useRouter();
 
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [showPassword, setShowPassword] = useState(false);
