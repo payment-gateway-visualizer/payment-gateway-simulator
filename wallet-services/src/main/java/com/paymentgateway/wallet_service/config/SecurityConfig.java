@@ -46,6 +46,10 @@ public class SecurityConfig {
                         .hasRole("CUSTOMER")
                         .requestMatchers("/api/v1/internal/**")
                         .hasRole("SERVICE")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/callbacks/endpoint")
+                        .hasRole("MERCHANT")
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/callbacks/endpoint")
+                        .hasRole("MERCHANT")
                         .requestMatchers(HttpMethod.GET, "/api/v1/wallets/me/transactions")
                         .hasAnyRole("CUSTOMER", "MERCHANT")
                         .anyRequest().authenticated())
@@ -97,7 +101,7 @@ public class SecurityConfig {
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(List.of("http://localhost:3000"));
-        config.setAllowedMethods(List.of("GET", "POST", "OPTIONS"));
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Idempotency-Key"));
         config.setAllowCredentials(true); // lets the browser send the cookie
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

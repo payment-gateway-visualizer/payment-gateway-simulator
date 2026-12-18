@@ -8,3 +8,5 @@ databaseChangeLog:
       file: db/changelog/changes/003-create-settlements.sql
   - include:
       file: db/changelog/changes/004-requests-follow-settlement.sql
+  - include:
+      file: db/changelog/changes/005-create-callbacks.sql
