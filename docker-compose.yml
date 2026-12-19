@@ -49,6 +49,7 @@ services:
       WALLET_DB_PASSWORD: ${WALLET_DB_PASSWORD}
       JWT_PUBLIC_KEY_PATH: file:/keys/public.pem
       AUTH_BASE_URL: http://auth-service:8081
+      CALLBACKS_DEV_MODE: ${CALLBACKS_DEV_MODE:-false}
     volumes:
       - ./keys:/keys:ro
     ports:
