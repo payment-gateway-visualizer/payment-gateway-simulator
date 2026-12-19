@@ -34,4 +34,7 @@ public interface PaymentRequestRepository extends JpaRepository<PaymentRequest, 
     int updateStatusForPaidRequests(@Param("merchantId") UUID merchantId,
             @Param("from") PaymentRequest.Status from,
             @Param("to") PaymentRequest.Status to);
+
+                // The requests a settlement is about to release: customer has paid, status still PENDING
+    List<PaymentRequest> findByMerchantIdAndStatusAndPaidAtIsNotNull(UUID merchantId, PaymentRequest.Status status);
 }
