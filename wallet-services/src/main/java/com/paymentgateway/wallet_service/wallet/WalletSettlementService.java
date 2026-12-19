@@ -18,6 +18,8 @@ import lombok.extern.slf4j.Slf4j;
 
 import com.paymentgateway.wallet_service.payment.PaymentRequest;
 import com.paymentgateway.wallet_service.payment.PaymentRequestRepository;
+import com.paymentgateway.wallet_service.callback.CallbackEvent;
+import com.paymentgateway.wallet_service.callback.CallbackEventRecorder;
 
 @Service
 @RequiredArgsConstructor
@@ -28,6 +30,7 @@ public class WalletSettlementService {
         private final LedgerEntryRepository ledgerEntryRepository;
         private final WalletSettlementRepository settlementRepository;
         private final PaymentRequestRepository paymentRequestRepository;
+        private final CallbackEventRecorder callbackEventRecorder;
 
         public record PendingWallet(UUID userId, long pendingCents) {
         }
@@ -62,7 +65,6 @@ public class WalletSettlementService {
 
                 WalletSettlement settlement = settlementRepository
                                 .save(new WalletSettlement(runId, wallet.getId(), moved));
-
                 // Both lines share the settlement id, so one search shows the whole move
                 ledgerEntryRepository.saveAll(List.of(
                                 new LedgerEntry(settlement.getId(), wallet.getId(),
@@ -72,13 +74,20 @@ public class WalletSettlementService {
                                                 EntryType.SETTLEMENT, Direction.CREDIT, BalanceType.AVAILABLE,
                                                 moved, wallet.getAvailableCents())));
 
-                        // The money is available now, so the requests behind it are fully paid.
-        // Same transaction as the balance move: both succeed or both roll back.
-        int released = paymentRequestRepository.updateStatusForPaidRequests(
-                merchantId, PaymentRequest.Status.PENDING, PaymentRequest.Status.PAID);
+                // One "settled" note per payment being released. Read them first, because the
+                // bulk update below
+                // changes them all at once and never shows us which ones it touched.
+                paymentRequestRepository
+                                .findByMerchantIdAndStatusAndPaidAtIsNotNull(merchantId, PaymentRequest.Status.PENDING)
+                                .forEach(r -> callbackEventRecorder.record(r, CallbackEvent.Type.PAYMENT_SETTLED));
 
-        log.info("Settled {} cents for wallet {} in run {} ({} requests now PAID)",
-                moved, wallet.getId(), runId, released);
-        return new SettleResult(merchantId, moved, false);
+                // The money is available now, so the requests behind it are fully paid.
+                // Same transaction as the balance move: both succeed or both roll back.
+                int released = paymentRequestRepository.updateStatusForPaidRequests(
+                                merchantId, PaymentRequest.Status.PENDING, PaymentRequest.Status.PAID);
+
+                log.info("Settled {} cents for wallet {} in run {} ({} requests now PAID)",
+                                moved, wallet.getId(), runId, released);
+                return new SettleResult(merchantId, moved, false);
         }
 }
