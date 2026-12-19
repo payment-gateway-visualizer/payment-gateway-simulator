@@ -14,6 +14,7 @@ import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import java.time.Duration;
 
 // One "something happened" note waiting to be sent to a merchant. It is written in the same
 // transaction as the money movement, so an event exists if and only if the payment really changed.
@@ -73,5 +74,28 @@ public class CallbackEvent {
         this.attempts = 0;
         this.nextAttemptAt = Instant.now();
         this.createdAt = Instant.now();
+    }
+        // How long to wait after each failed attempt. After the last wait fails, the event is given up on.
+    private static final Duration[] RETRY_WAITS = {
+            Duration.ofMinutes(1), Duration.ofMinutes(5), Duration.ofMinutes(30),
+            Duration.ofHours(2), Duration.ofHours(6) };
+
+    // The merchant answered with success.
+    public void markDelivered() {
+        attempts++;
+        status = Status.DELIVERED;
+        deliveredAt = Instant.now();
+        lastError = null;
+    }
+
+    // The attempt failed. Either schedule the next try, or give up after the last wait.
+    public void markAttemptFailed(String error) {
+        attempts++;
+        lastError = error == null ? null : error.substring(0, Math.min(error.length(), 300));
+        if (attempts > RETRY_WAITS.length) {
+            status = Status.FAILED; // needs a human to look at it
+        } else {
+            nextAttemptAt = Instant.now().plus(RETRY_WAITS[attempts - 1]);
+        }
     }
 }
