@@ -100,12 +100,11 @@ public class PaymentRequestService {
                         EntryType.PAYMENT, Direction.CREDIT, BalanceType.PENDING,
                         amount, merchantWallet.getPendingCents())));
 
-        request.markApproved();
-        request.markApproved();
+                request.markApproved();
         callbackEventRecorder.record(request, CallbackEvent.Type.PAYMENT_RECEIVED);
         return request;
-        
     }
+    
 
     // The customer says no. No money moves.
     @Transactional
@@ -119,10 +118,10 @@ public class PaymentRequestService {
             throw new ApiException(HttpStatus.CONFLICT, "REQUEST_NOT_PENDING");
         }
 
-        request.markFailed();
                 request.markFailed();
         callbackEventRecorder.record(request, CallbackEvent.Type.PAYMENT_DECLINED);
         return request;
+    
     }
 
     // Finds the request and locks it. If it doesn't exist or isn't this customer's,
