@@ -8,6 +8,7 @@ const TABS = [
   { key: "dashboard", label: "Dashboard", href: "/merchant" },
   { key: "create", label: "Create payment request", href: "/merchant/create" },
   { key: "payments", label: "Payments", href: "/merchant/payments" },
+  { key: "callbacks", label: "Callbacks", href: "/merchant/settings/callbacks" },
 ] as const;
 
 export type MerchantTab = (typeof TABS)[number]["key"];
