@@ -18,6 +18,8 @@ const MESSAGES: Record<string, string> = {
   REQUEST_NOT_PENDING: "This request has already been handled.",
   PAYMENT_REQUEST_NOT_FOUND: "We couldn't find that payment request.",
   RUN_IN_PROGRESS: "A settlement is already running. Try again in a moment.",
+  CALLBACK_ENDPOINT_NOT_FOUND: "No callback URL registered yet.",
+  INVALID_CALLBACK_URL: "This address is not allowed. Use a public https:// address.",
 };
 
 export interface UserSession {
