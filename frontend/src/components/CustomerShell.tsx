@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { session } from "@/lib/api";
 import { listPaymentRequests } from "@/lib/payments";
+import NotificationBell from "@/components/NotificationBell";
 
 const TABS = [
   { key: "dashboard", label: "Dashboard", href: "/customer" },
@@ -88,6 +89,7 @@ export default function CustomerShell({
                 Customer
               </span>
             </div>
+            <NotificationBell viewer="CUSTOMER" />
             <button
               type="button"
               onClick={onLogout}
@@ -104,11 +106,10 @@ export default function CustomerShell({
               key={tab.key}
               href={tab.href}
               aria-current={tab.key === active ? "page" : undefined}
-              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-base font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D92A42] ${
-                tab.key === active
+              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-base font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D92A42] ${tab.key === active
                   ? "bg-[#FBE9EC] text-[#D92A42]"
                   : "text-[#5E4B51] hover:bg-[#FBF6F7]"
-              }`}
+                }`}
             >
               {tab.label}
               {tab.key === "pending" && count > 0 && (

@@ -2,31 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { listCustomers, type CustomerPage } from "@/lib/customers";
-
-const AVATARS = [
-  "bg-[#FBE9EC] text-[#D92A42]",
-  "bg-[#E3F5EA] text-[#1B6B3A]",
-  "bg-[#FFF4DB] text-[#8A5A00]",
-  "bg-[#E8EEFB] text-[#2A4BA0]",
-  "bg-[#F1E6FB] text-[#6B2AA0]",
-  "bg-[#E0F4F7] text-[#14676F]",
-] as const;
-
-// The same name always gets the same colour.
-const avatarFor = (name: string): string => {
-  let sum = 0;
-  for (const ch of name) sum += ch.charCodeAt(0);
-  return AVATARS[sum % AVATARS.length];
-};
-
-const initialsOf = (name: string): string =>
-  name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word[0] ?? "")
-    .join("")
-    .toUpperCase() || "?";
+import Avatar from "@/components/Avatar";
 
 const NAV_ON = "bg-[#D92A42] text-white hover:bg-[#B31C35]";
 const NAV_OFF = "cursor-not-allowed bg-[#F1E6E8] text-[#A58A8F]";
@@ -58,7 +34,7 @@ export default function CustomerPicker({
     if (dialog && !dialog.open) dialog.showModal();
   }, []);
 
-    useEffect(() => {
+  useEffect(() => {
     let current = true;
 
     listCustomers(page)
@@ -144,12 +120,7 @@ export default function CustomerPicker({
                   disabled={loading}
                   className="flex w-full items-center gap-3 border-l-4 border-transparent px-4 py-2 text-left transition hover:border-[#D92A42] hover:bg-[#FBF6F7] focus:outline-none focus-visible:border-[#D92A42] focus-visible:bg-[#FBF6F7] disabled:cursor-wait"
                 >
-                  <span
-                    aria-hidden="true"
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${avatarFor(c.name)}`}
-                  >
-                    {initialsOf(c.name)}
-                  </span>
+                  <Avatar name={c.name} />
                   <span className="min-w-0">
                     <span className="block truncate text-base font-semibold leading-tight">{c.name}</span>
                     <span className="block truncate text-[13px] text-[#6B5A5F]">{c.email}</span>
