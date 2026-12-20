@@ -6,10 +6,13 @@ import java.util.UUID;
 
 public record NotificationListResponse(long unreadCount, List<Item> items) {
 
-    public record Item(UUID id, Notification.Type type, String message, Instant createdAt, boolean read) {
+    // requestId says which payment the message is about, so the app can look up the people involved
+    public record Item(UUID id, UUID requestId, Notification.Type type, String message, Instant createdAt,
+            boolean read) {
 
         static Item from(Notification n) {
-            return new Item(n.getId(), n.getType(), n.getMessage(), n.getCreatedAt(), n.getReadAt() != null);
+            return new Item(n.getId(), n.getRequestId(), n.getType(), n.getMessage(), n.getCreatedAt(),
+                    n.getReadAt() != null);
         }
     }
 }
