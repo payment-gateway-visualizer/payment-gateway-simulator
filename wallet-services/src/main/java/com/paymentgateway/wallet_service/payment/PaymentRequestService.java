@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.HttpStatus;
 
+
 import com.paymentgateway.wallet_service.common.ApiException;
 import com.paymentgateway.wallet_service.wallet.LedgerEntry;
 import com.paymentgateway.wallet_service.wallet.LedgerEntry.BalanceType;
@@ -18,8 +19,7 @@ import com.paymentgateway.wallet_service.wallet.LedgerEntry.EntryType;
 import com.paymentgateway.wallet_service.wallet.LedgerEntryRepository;
 import com.paymentgateway.wallet_service.wallet.Wallet;
 import com.paymentgateway.wallet_service.wallet.WalletRepository;
-import com.paymentgateway.wallet_service.callback.CallbackEvent;
-import com.paymentgateway.wallet_service.callback.CallbackEventRecorder;
+import com.paymentgateway.wallet_service.notification.NotificationRecorder;
 
 @Service
 @RequiredArgsConstructor
@@ -29,7 +29,7 @@ public class PaymentRequestService {
     private final AuthClient authClient;
     private final WalletRepository walletRepository;
     private final LedgerEntryRepository ledgerEntryRepository;
-    private final CallbackEventRecorder callbackEventRecorder;
+        private final NotificationRecorder notificationRecorder;
 
     public PaymentRequest create(UUID merchantId, String merchantName, String callerToken,
             CreatePaymentRequest request) {
@@ -101,7 +101,7 @@ public class PaymentRequestService {
                         amount, merchantWallet.getPendingCents())));
 
                 request.markApproved();
-        callbackEventRecorder.record(request, CallbackEvent.Type.PAYMENT_RECEIVED);
+               notificationRecorder.paymentApproved(request);
         return request;
     }
     
@@ -119,7 +119,7 @@ public class PaymentRequestService {
         }
 
                 request.markFailed();
-        callbackEventRecorder.record(request, CallbackEvent.Type.PAYMENT_DECLINED);
+                notificationRecorder.paymentRejected(request);
         return request;
     
     }

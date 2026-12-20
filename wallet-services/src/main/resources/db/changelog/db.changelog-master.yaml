@@ -10,3 +10,5 @@ databaseChangeLog:
       file: db/changelog/changes/004-requests-follow-settlement.sql
   - include:
       file: db/changelog/changes/005-create-callbacks.sql
+  - include:
+      file: db/changelog/changes/006-create-notifications.sql
