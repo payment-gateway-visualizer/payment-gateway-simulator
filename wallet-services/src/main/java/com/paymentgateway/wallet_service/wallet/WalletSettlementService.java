@@ -18,8 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import com.paymentgateway.wallet_service.payment.PaymentRequest;
 import com.paymentgateway.wallet_service.payment.PaymentRequestRepository;
-import com.paymentgateway.wallet_service.callback.CallbackEvent;
-import com.paymentgateway.wallet_service.callback.CallbackEventRecorder;
+import com.paymentgateway.wallet_service.notification.NotificationRecorder;
 
 @Service
 @RequiredArgsConstructor
@@ -30,7 +29,7 @@ public class WalletSettlementService {
         private final LedgerEntryRepository ledgerEntryRepository;
         private final WalletSettlementRepository settlementRepository;
         private final PaymentRequestRepository paymentRequestRepository;
-        private final CallbackEventRecorder callbackEventRecorder;
+        private final NotificationRecorder notificationRecorder;
 
         public record PendingWallet(UUID userId, long pendingCents) {
         }
@@ -77,10 +76,9 @@ public class WalletSettlementService {
                 // One "settled" note per payment being released. Read them first, because the
                 // bulk update below
                 // changes them all at once and never shows us which ones it touched.
-                paymentRequestRepository
-                                .findByMerchantIdAndStatusAndPaidAtIsNotNull(merchantId, PaymentRequest.Status.PENDING)
-                                .forEach(r -> callbackEventRecorder.record(r, CallbackEvent.Type.PAYMENT_SETTLED));
-
+                        paymentRequestRepository
+                .findByMerchantIdAndStatusAndPaidAtIsNotNull(merchantId, PaymentRequest.Status.PENDING)
+                .forEach(r -> notificationRecorder.paymentSettled(r));
                 // The money is available now, so the requests behind it are fully paid.
                 // Same transaction as the balance move: both succeed or both roll back.
                 int released = paymentRequestRepository.updateStatusForPaidRequests(
