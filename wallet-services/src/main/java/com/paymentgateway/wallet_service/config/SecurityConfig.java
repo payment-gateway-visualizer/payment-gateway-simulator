@@ -52,6 +52,8 @@ public class SecurityConfig {
                         .hasRole("MERCHANT")
                         .requestMatchers(HttpMethod.GET, "/api/v1/wallets/me/transactions")
                         .hasAnyRole("CUSTOMER", "MERCHANT")
+                        .requestMatchers("/api/v1/notifications", "/api/v1/notifications/**")
+                        .hasAnyRole("CUSTOMER", "MERCHANT")
                         .requestMatchers(HttpMethod.GET, "/api/v1/callbacks/stats")
                         .hasRole("ADMIN")
                         .anyRequest().authenticated())
