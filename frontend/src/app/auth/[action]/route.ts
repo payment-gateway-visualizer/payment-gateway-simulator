@@ -252,6 +252,7 @@ export async function POST(request: NextRequest, { params }: Context) {
 
     const res = NextResponse.json({ success: true });
     setSession(res, tokens, left);
+    if (tokens.id_token) cookie(res, "pp_id", tokens.id_token, "/auth", left);
     return res;
   }
 
