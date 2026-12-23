@@ -53,3 +53,15 @@ a:hover { text-decoration: underline; }
   .headline { font-size: 34px; }
   .panel { padding-top: 40px; }
 }
+/* ---- Log in button: running family while we wait ---- */
+.submit { position: relative; overflow: hidden; min-height: 48px; }
+.submit canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; display: none; }
+.submit.busy { background: #B01E31; cursor: progress; }
+.submit.busy canvas { display: block; }
+/* the words stay for screen readers but are hidden while the family runs */
+.submit.busy span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.card.wait label { opacity: .55; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .submit.busy canvas { display: none; }
+  .submit.busy span { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+}
